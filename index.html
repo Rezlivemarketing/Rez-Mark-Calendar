@@ -196,6 +196,7 @@ legend{font-size:.91rem;font-weight:680;padding:0;margin-bottom:6px}
     <span id="account-state" class="account-state">This browser only</span>
     <button id="transfer" type="button" class="btn small" hidden></button>
     <button id="export-local" type="button" class="btn small" hidden>Export local calendar</button>
+    <a id="workspace-link" class="btn small" hidden></a>
     <input id="calendar-backup" type="file" accept=".rezcalendar" aria-label="Calendar backup file" hidden>
     <button id="sync" type="button" class="btn small" hidden>Refresh</button>
     <button id="choose-folder" type="button" class="btn small" hidden>Choose OneDrive folder</button>
@@ -304,7 +305,8 @@ const MICROSOFT = {
 const GRAPH = "https://graph.microsoft.com/v1.0";
 const FOLDER_MODE = !MICROSOFT.siteUrl;
 const SCOPES = [FOLDER_MODE ? "Files.ReadWrite" : "Sites.ReadWrite.All"];
-const IS_CLOUD = Boolean(MICROSOFT.clientId || MICROSOFT.siteUrl);
+const CLOUD_AVAILABLE = Boolean(MICROSOFT.clientId || MICROSOFT.siteUrl);
+const IS_CLOUD = CLOUD_AVAILABLE && new URLSearchParams(location.search).get("mode") !== "local";
 const PALETTE = {
   Berry:"#a82242", Blue:"#2658a8", Green:"#087353",
   Purple:"#7342a5", Amber:"#946019", Teal:"#147183"
@@ -1481,6 +1483,14 @@ async function startMicrosoft() {
 }
 function bindControls() {
   const transfer = $("transfer");
+  if (CLOUD_AVAILABLE) {
+    const modeLink = $("workspace-link");
+    const url = new URL(MICROSOFT.redirectUri || "./",location.href);
+    if (IS_CLOUD) url.searchParams.set("mode","local");
+    modeLink.href = url.href;
+    modeLink.textContent = IS_CLOUD ? "Open local calendar" : "Open shared calendar";
+    modeLink.hidden = false;
+  }
   transfer.textContent = IS_CLOUD ? "Import local calendar" : "Export calendar";
   transfer.hidden = false;
   if (IS_CLOUD) {
