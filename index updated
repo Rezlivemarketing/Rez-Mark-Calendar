@@ -1,0 +1,1243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>RezLive.com | Marketing Campaign Calendar</title>
+<style>
+:root{color-scheme:light;--navy:#11213a;--ink:#16243a;--muted:#536278;--line:#d9e2ed;--bg:#f4f6fa;--red:#a82242;--radius:9px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+:focus-visible{outline:3px solid #3265be;outline-offset:3px}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+.shell{display:grid;grid-template-columns:258px minmax(0,1fr);min-height:100vh}
+.rail{background:var(--navy);color:white;padding:30px 20px;display:flex;flex-direction:column;gap:35px}
+.brand{display:flex;align-items:center;gap:12px;font-size:1.2rem;font-weight:780;letter-spacing:-.035em}
+.brand-mark{background:#b5284c;border-radius:10px;width:37px;height:37px;display:grid;place-items:center;font-size:1.2rem}
+.brand small{font-size:inherit;font-weight:520;color:#d2dbe9}
+.rail nav p{margin:0 0 8px 9px;color:#c7d2e1;font-size:.83rem}
+.rail nav div{background:#263851;border-radius:var(--radius);padding:12px;font-size:.9rem;font-weight:700}
+.rail nav div::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:9px;background:#ff87a3}
+
+.workspace{min-width:0}
+.topbar{min-height:61px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px clamp(16px,3vw,44px);background:white;border-bottom:1px solid var(--line)}
+.topbar>strong{font-size:.9rem;color:#45556a}
+.account{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.account-state{font-size:.82rem;background:#edf1f6;color:#40536b;border:1px solid #e0e6ee;padding:4px 9px;border-radius:20px}
+.account-state.connected{background:#e5f5ed;color:#0c6339;border-color:#ccebd9}
+.content{max-width:1560px;margin:auto;padding:34px clamp(16px,3vw,44px) 29px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin-bottom:24px}
+h1{font-size:clamp(1.9rem,3.8vw,3.05rem);letter-spacing:-.055em;line-height:1.08}
+h2{font-size:1.45rem;letter-spacing:-.04em}
+.hero p{color:var(--muted);margin-top:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;font-size:.88rem;line-height:1.2;font-weight:660;padding:9px 12px;min-height:38px;border-radius:var(--radius);text-decoration:none;white-space:nowrap}
+.btn:hover:enabled{background:#eef2f8}
+.btn.primary{background:var(--red);border-color:var(--red);color:white}
+.btn.primary:hover:enabled{background:#8e1b37}
+.btn.small{min-height:31px;padding:5px 8px;font-size:.82rem}
+.btn.danger{color:#98213d}
+.panel{border:1px solid var(--line);background:#fff;box-shadow:0 10px 30px #1726400d;border-radius:15px;overflow:hidden}
+.toolbar,.period{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px}
+.toolbar{border-bottom:1px solid var(--line)}
+.views{display:flex;gap:3px;background:#eef2f7;border-radius:var(--radius);padding:4px}
+.views button{border:0;background:transparent;padding:6px 12px;border-radius:6px;color:#4e5e73;font-size:.89rem;font-weight:700}
+.views button:hover{background:#e1e8f0}
+.views button[aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 4px #18294020}
+.field-inline{display:flex;align-items:center;gap:8px;font-size:.89rem;font-weight:680}
+select,input:not([type=radio],[type=file]),textarea{min-width:0;border:1px solid #bfcbd9;border-radius:7px;padding:8px 9px;background:#fff}
+select{appearance:none;padding-right:31px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%2344556a' stroke-width='1.5' d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 9px center}
+#country-filter{max-width:181px}
+.period-title,.period-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.count,.note,.empty,.storage-note{color:var(--muted);font-size:.87rem}
+.calendar-scroll,.gantt-scroll{overflow:auto}
+.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:660px;border-top:1px solid var(--line)}
+.weekday{padding:9px;text-align:center;font-size:.84rem;font-weight:720;color:#46566d;background:#f2f5fa;border-bottom:1px solid var(--line)}
+.day{min-height:99px;padding:6px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);min-width:0}
+.day:nth-child(7n){border-right:0}
+.day.outside{background:#f6f8fb}
+.day-num{background:transparent;border:0;border-radius:6px;width:28px;height:28px;font-weight:720;font-size:.88rem}
+.day-num:hover:enabled{background:#e6ebf4}
+.day-num.today,.day-num.today:hover:enabled{background:var(--red);color:white}
+.day.outside .day-num{color:#637388}
+.campaign{--event:#a82242;display:flex;width:100%;align-items:center;justify-content:space-between;gap:4px;border:0;border-left:3px solid var(--event);background:color-mix(in srgb,var(--event) 11%,white);border-radius:5px;padding:4px 5px;text-align:left;min-width:0;min-height:25px;font-size:.8rem;font-weight:680;margin-top:3px}
+.campaign:hover{background:color-mix(in srgb,var(--event) 22%,white)}
+.campaign-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.country-code{font-size:.75rem;color:#44536a}
+.year-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 16px 16px}
+.year-card{border:1px solid var(--line);border-radius:var(--radius);padding:9px}
+.year-card h3{margin:0 0 5px}
+.year-card h3 button{background:transparent;border:0;padding:3px 4px;border-radius:5px;font-size:1rem;font-weight:740}
+.year-card h3 button:hover,.mini-day:hover{background:#edf1f6}
+.mini-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:2px}
+.mini-label{font-size:.76rem;color:var(--muted);padding:4px 0}
+.mini-day{background:transparent;border:0;border-radius:5px;min-height:28px;padding:2px 0;font-size:.83rem}
+.mini-day.today{outline:1px solid var(--red);outline-offset:-1px;color:var(--red);font-weight:800}
+.mini-day.has-event{background:color-mix(in srgb,var(--event) 19%,white);box-shadow:inset 0 -2px var(--event);font-weight:740}
+.year-totals{margin-top:7px;font-size:.82rem;color:var(--muted)}
+.gantt-grid{min-width:880px;border-top:1px solid var(--line)}
+.gantt-head,.gantt-row{display:grid;grid-template-columns:190px minmax(0,1fr);border-bottom:1px solid var(--line)}
+.gantt-head{background:#f2f5fa;font-size:.85rem;color:#46566d;font-weight:720}
+.gantt-head>span{padding:9px 12px}
+.gantt-months,.gantt-track{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.gantt-months span{border-left:1px solid var(--line);padding:9px 0;text-align:center}
+.row-label{display:grid;text-align:left;gap:2px;padding:8px 12px;border:0;background:white;min-width:0}
+.row-label:hover{background:#eef2f8}
+.row-label strong{font-size:.91rem;overflow-wrap:anywhere}
+.row-label small{font-size:.82rem;color:var(--muted)}
+.gantt-track{position:relative;min-height:51px}
+.gantt-track span{border-left:1px solid var(--line)}
+.gantt-bar{position:absolute;top:50%;transform:translateY(-50%);height:24px;min-width:6px;max-width:100%;padding:0;border:0;border-radius:5px;background:var(--event)}
+.gantt-bar:hover{filter:brightness(.8)}
+.note,.empty{padding:12px 16px}
+.notice{margin-bottom:15px;padding:12px 14px;color:var(--muted);background:white;border:1px solid var(--line);border-radius:var(--radius)}
+.notice.error{color:#8b1c38;background:#fff0f4;border-color:#eab6c4}
+.storage-note{padding-top:10px}
+.mobile-note{display:none}
+dialog{width:min(575px,calc(100% - 24px));max-height:calc(100dvh - 24px);border:1px solid var(--line);border-radius:14px;padding:0;color:var(--ink);box-shadow:0 22px 66px #08152d55}
+dialog::backdrop{background:#111f34a8}
+.editor{padding:19px}
+.dialog-head,.form-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dialog-head{margin-bottom:14px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field{display:grid;gap:5px;font-size:.91rem;font-weight:680;min-width:0}
+.field input,.field select,.field textarea{width:100%;font-size:.94rem;font-weight:450}
+.full{grid-column:1/-1}
+textarea{min-height:68px;resize:vertical}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend{font-size:.91rem;font-weight:680;padding:0;margin-bottom:6px}
+.swatches{display:flex;flex-wrap:wrap;gap:6px}
+.swatch{display:flex;align-items:center;gap:4px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;font-size:.85rem;cursor:pointer}
+.swatch:has(input:checked){border-color:var(--event);background:color-mix(in srgb,var(--event) 11%,white)}
+.swatch input{margin:0;accent-color:var(--event)}
+.file-copy,.file-row small{font-size:.82rem;font-weight:450;color:var(--muted);overflow-wrap:anywhere}
+.files{list-style:none;padding:0;margin:0;display:grid;gap:5px}
+.file-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.88rem;padding:4px 7px;border:1px solid var(--line);border-radius:7px;overflow-wrap:anywhere}
+.file-row a{color:#1c5296}
+.file-row small{display:block}
+.form-feedback{color:#8c203a;min-height:1.1em;margin-top:10px;font-size:.89rem}
+.form-actions{justify-content:flex-end;flex-wrap:wrap;margin-top:10px}
+.delete-action{margin-right:auto}
+@media(max-width:1050px){.shell{grid-template-columns:228px minmax(0,1fr)}.rail{padding-inline:13px}.year-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:780px){.shell{display:block}.rail{padding:10px 17px;display:block}.brand-mark{width:31px;height:31px;font-size:1rem}.rail nav{display:none}.topbar{min-height:46px}.content{padding-top:22px}.mobile-note.active{display:block}}
+@media(max-width:470px){.topbar>strong{display:none}.hero{align-items:flex-start;flex-direction:column}.year-grid{grid-template-columns:1fr}.form-grid{gap:9px}.period h2{font-size:1.23rem}.toolbar,.period{padding-inline:11px}}
+
+.deadline-panel{border-top:1px solid #43526a;padding:16px 0 0;color:white;min-width:0}
+.deadline-panel summary{width:fit-content;cursor:pointer;font-size:1rem;font-weight:740;margin-bottom:13px}
+.deadline-panel summary::marker{color:#e6c6d0}
+.deadline-panel :focus-visible{outline-color:#a8c5ff}
+.deadline-sidebar-body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.deadline-side-btn{background:#263851;color:white;border-color:#66768c}
+.deadline-side-btn:hover:enabled{background:#384d69}
+.deadline-side-btn:disabled{opacity:.6}
+.deadline-period{display:flex;justify-content:space-between;align-items:center;gap:3px;margin-bottom:8px}
+.deadline-period .btn{min-height:29px;padding:3px 6px}
+.deadline-month{font-size:.88rem;text-align:center}
+.deadline-mini{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.deadline-mini .mini-label{color:#c7d2e1}
+.deadline-day{position:relative;display:grid;place-items:center;align-content:start;min-height:31px;padding:4px 0;border:1px solid transparent;background:transparent;border-radius:6px;color:#f1f5fd;font-size:.82rem}
+.deadline-day:hover{background:#263851}
+.deadline-day[aria-pressed=true]{border-color:#91afd5;background:#2d4464;font-weight:750}
+.deadline-day[aria-current=date]{text-decoration:underline;text-underline-offset:2px}
+.deadline-mini .deadline-dot{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);background:#ff7596}
+.deadline-agenda{min-width:0}
+.deadline-agenda h3{margin:0 0 6px;font-size:.88rem}
+.deadline-agenda p{color:#c7d2e1;font-size:.84rem;margin-bottom:8px}
+.deadline-list{list-style:none;margin:0;padding:0;display:grid;gap:5px;max-height:230px;overflow:auto}
+.deadline-list button{padding:6px 7px;text-align:left;background:#223550;border:1px solid #465b76;border-radius:6px;color:white;width:100%;display:flex;align-items:baseline;gap:6px;font-size:.84rem}
+.deadline-list button:hover{background:#304969}
+.deadline-list button span:last-child{min-width:0;overflow-wrap:anywhere}
+.deadline-list small{display:block;margin-top:2px;font-size:.75rem;color:#c8d4e4}
+.deadline-dot{width:7px;height:7px;border-radius:50%;background:#c82446;display:inline-block;flex:none}
+.deadline-list .deadline-dot{background:#ff7596}
+.deadline-chip{display:flex;align-items:center;gap:5px;width:100%;padding:3px 4px;min-height:23px;margin-top:3px;text-align:left;border:0;border-radius:4px;background:#fff0f3;color:#802039;font-size:.79rem;font-weight:660}
+.deadline-chip:hover{background:#f8dce5}
+.deadline-chip span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-day.has-deadline{position:relative;padding-bottom:8px}
+.mini-day .deadline-dot{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:5px;height:5px}
+.deadline-add{margin-top:8px}
+@media(max-width:780px){.deadline-panel{padding-top:11px;margin-top:10px}.deadline-sidebar-body{grid-template-columns:minmax(0,245px) minmax(0,1fr);gap:16px}.deadline-panel summary{margin-bottom:9px}}
+@media(max-width:420px){.deadline-sidebar-body{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="rail" aria-label="Workspace">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">R</span><span>RezLive<small>.com</small></span></div>
+  <nav aria-label="Marketing workspace"><p>Marketing team</p><div aria-current="page">Campaign calendar</div></nav>
+  <details id="deadline-panel" class="deadline-panel" open>
+    <summary>Task deadlines</summary>
+    <div class="deadline-sidebar-body">
+      <div>
+        <div class="deadline-period">
+          <button id="deadline-previous" class="btn small deadline-side-btn" type="button" aria-label="Previous deadline month">Prev</button>
+          <strong id="deadline-month" class="deadline-month"></strong>
+          <button id="deadline-next" class="btn small deadline-side-btn" type="button" aria-label="Next deadline month">Next</button>
+        </div>
+        <div id="deadline-grid" class="deadline-mini" aria-label="Deadline dates"></div>
+      </div>
+      <section class="deadline-agenda" aria-labelledby="deadline-date">
+        <h3 id="deadline-date"></h3>
+        <p id="deadline-status"></p>
+        <ul id="deadline-list" class="deadline-list"></ul>
+        <button id="add-deadline" class="btn small deadline-side-btn deadline-add" type="button" disabled>+ Add task</button>
+      </section>
+    </div>
+  </details>
+</aside>
+<div class="workspace">
+<header class="topbar">
+  <strong>Marketing workspace</strong>
+  <div class="account">
+    <span id="account-state" class="account-state">Local workspace</span>
+    <button id="sync" type="button" class="btn small" hidden>Refresh</button>
+    <button id="sign-in" type="button" class="btn small" hidden>Connect Microsoft 365</button>
+    <button id="sign-out" type="button" class="btn small" hidden>Sign out</button>
+  </div>
+</header>
+<main class="content">
+  <div class="hero">
+    <div><h1>Campaign calendar</h1><p>Plan campaigns across markets and keep flyers with their dates.</p></div>
+    <button id="add" type="button" class="btn primary" disabled>+ New campaign</button>
+  </div>
+  <p id="notice" class="notice" role="status" hidden></p>
+  <div class="panel">
+    <div class="toolbar">
+      <div class="views" role="group" aria-label="Calendar view">
+        <button type="button" data-view="month" aria-pressed="true">Month</button>
+        <button type="button" data-view="year" aria-pressed="false">Year</button>
+        <button type="button" data-view="gantt" aria-pressed="false">Gantt</button>
+      </div>
+      <label class="field-inline">Country <select id="country-filter"></select></label>
+    </div>
+    <div class="period">
+      <div class="period-title"><h2 id="period-title"></h2><span id="count" class="count" aria-live="polite"></span></div>
+      <div class="period-actions">
+        <button type="button" class="btn" id="previous">Previous</button>
+        <button type="button" class="btn" id="today">Today</button>
+        <button type="button" class="btn" id="next">Next</button>
+      </div>
+    </div>
+    <p id="mobile-note" class="note mobile-note">Scroll sideways to see the full view.</p>
+    <div id="calendar"></div>
+  </div>
+  <p id="storage-note" class="storage-note"></p>
+</main>
+</div>
+</div>
+<dialog id="editor" aria-labelledby="editor-title">
+<form id="form" class="editor">
+  <div class="dialog-head"><h2 id="editor-title">New campaign</h2><button type="button" class="btn small" id="close">Close</button></div>
+  <div class="form-grid">
+    <label class="field full">Campaign name<input name="title" required maxlength="120" autocomplete="off"></label>
+    <label class="field full">Country<select name="country" required></select></label>
+    <label class="field">Start date<input type="date" name="start" min="1900-01-01" max="9999-12-31" required></label>
+    <label class="field">End date<input type="date" name="end" min="1900-01-01" max="9999-12-31" required></label>
+    <fieldset class="full"><legend>Campaign colour</legend><div class="swatches" id="swatches"></div></fieldset>
+    <label class="field full">Notes<textarea name="notes" maxlength="1500"></textarea></label>
+    <label class="field full">Campaign flyers<input type="file" id="flyers" multiple aria-describedby="flyer-path"><span id="flyer-path" class="file-copy"></span></label>
+    <ul class="files full" id="attachments" aria-label="Campaign attachments"></ul>
+  </div>
+  <p id="form-feedback" class="form-feedback" role="status"></p>
+  <div class="form-actions">
+    <button type="button" class="btn danger delete-action" id="delete" hidden>Delete campaign</button>
+    <button type="button" class="btn" id="cancel">Cancel</button>
+    <button type="submit" class="btn primary" id="save">Save campaign</button>
+  </div>
+</form>
+</dialog>
+<dialog id="deadline-editor" aria-labelledby="deadline-editor-title">
+<form id="deadline-form" class="editor">
+  <div class="dialog-head">
+    <h2 id="deadline-editor-title">New task deadline</h2>
+    <button type="button" class="btn small" id="deadline-close">Close</button>
+  </div>
+  <div class="form-grid">
+    <label class="field full">Task name<input name="title" required maxlength="120" autocomplete="off"></label>
+    <label class="field">Deadline<input type="date" name="due" min="1900-01-01" max="9999-12-31" required></label>
+    <label class="field">Country<select name="country"></select></label>
+  </div>
+  <p id="deadline-feedback" class="form-feedback" role="status"></p>
+  <div class="form-actions">
+    <button type="button" class="btn danger delete-action" id="deadline-delete" hidden>Delete task</button>
+    <button type="button" class="btn" id="deadline-cancel">Cancel</button>
+    <button type="submit" class="btn primary" id="deadline-save">Save task</button>
+  </div>
+</form>
+</dialog>
+<script>
+"use strict";
+
+// Leave the IDs and site URL empty for local mode. See SETUP.md for team sign-in.
+const MICROSOFT = {
+  tenantId: "",
+  clientId: "",
+  siteUrl: "",
+  listName: "Marketing Campaigns",
+  libraryName: "Marketing Files",
+  redirectUri: ""
+};
+const GRAPH = "https://graph.microsoft.com/v1.0";
+const SCOPES = ["Sites.ReadWrite.All"];
+const IS_CLOUD = Boolean(MICROSOFT.tenantId || MICROSOFT.clientId || MICROSOFT.siteUrl);
+const PALETTE = {
+  Berry:"#a82242", Blue:"#2658a8", Green:"#087353",
+  Purple:"#7342a5", Amber:"#946019", Teal:"#147183"
+};
+const ISO = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW";
+const countryFormatter = new Intl.DisplayNames(["en"], {type:"region"});
+const COUNTRIES = Object.fromEntries(ISO.split(" ").map(code => [code,countryFormatter.of(code)]));
+const COUNTRY_CODES = Object.keys(COUNTRIES).sort((a,b) => COUNTRIES[a].localeCompare(COUNTRIES[b]));
+const MONTHS = Array.from({length:12}, (_,i) => new Intl.DateTimeFormat("en",{month:"long"}).format(new Date(2024,i,1)));
+const WEEK = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const MAX_FILE_SIZE = 25 * 1024 * 1024;
+const MAX_FILES = 12;
+const $ = id => document.getElementById(id);
+const form = $("form");
+const editor = $("editor");
+const deadlineForm = $("deadline-form");
+const deadlineEditor = $("deadline-editor");
+const state = {
+  focus:todayKey(), deadlineDay:todayKey(), view:"month", country:"",
+  campaigns:[], tasks:[], ready:false, busy:false, reauth:false
+};
+let draft, deadlineDraft, dbConnection, auth, account, team;
+
+function el(tag, className, label) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (label !== undefined) node.textContent = label;
+  return node;
+}
+function button(label, className, action) {
+  const node = el("button",className,label);
+  node.type = "button";
+  node.addEventListener("click",action);
+  return node;
+}
+function pad(value) { return String(value).padStart(2,"0"); }
+function dayKey(year, month, day) {
+  return [String(year).padStart(4,"0"),pad(month),pad(day)].join("-");
+}
+function todayKey() {
+  const now = new Date();
+  return dayKey(now.getFullYear(),now.getMonth()+1,now.getDate());
+}
+function dateParts(key) { return key.split("-").map(Number); }
+function fromKey(key) { return new Date(key + "T00:00:00Z"); }
+function fromUTC(date) {
+  return dayKey(date.getUTCFullYear(),date.getUTCMonth()+1,date.getUTCDate());
+}
+function addDays(key, days) {
+  const date = fromKey(key);
+  date.setUTCDate(date.getUTCDate()+days);
+  return fromUTC(date);
+}
+function monthLength(year, month) { return new Date(Date.UTC(year,month,0)).getUTCDate(); }
+function monthOffset(year, month) { return (fromKey(dayKey(year,month,1)).getUTCDay()+6)%7; }
+function validDate(key) {
+  return typeof key === "string" && /^\d{4}-\d{2}-\d{2}$/.test(key) &&
+    key >= "1900-01-01" && key <= "9999-12-31" && fromUTC(fromKey(key)) === key;
+}
+function displayDate(key) {
+  return new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeZone:"UTC"}).format(fromKey(key));
+}
+function dateRange(item) {
+  return item.start === item.end ? displayDate(item.start) : displayDate(item.start)+" – "+displayDate(item.end);
+}
+function scopeRange() {
+  const [year,month] = dateParts(state.focus);
+  return state.view === "month"
+    ? [dayKey(year,month,1),dayKey(year,month,monthLength(year,month))]
+    : [dayKey(year,1,1),dayKey(year,12,31)];
+}
+function inRange(item, start, end) { return item.start <= end && item.end >= start; }
+function colour(node, item) { node.style.setProperty("--event", PALETTE[item.colour] || PALETTE.Berry); }
+function filteredCampaigns() {
+  return state.campaigns.filter(item => !state.country || item.country === state.country)
+    .sort((a,b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title));
+}
+function fillCountries(select, emptyLabel) {
+  select.append(new Option(emptyLabel,""));
+  COUNTRY_CODES.forEach(code => select.append(new Option(COUNTRIES[code],code)));
+}
+function switchFocus(key, view = state.view) {
+  state.focus = key;
+  state.deadlineDay = key;
+  state.view = view;
+  render();
+}
+function shiftDate(key, months, years = 0) {
+  const [year,month,day] = dateParts(key);
+  const target = new Date(Date.UTC(year+years,month-1+months,1));
+  const targetYear = target.getUTCFullYear();
+  const targetMonth = target.getUTCMonth()+1;
+  return dayKey(targetYear,targetMonth,Math.min(day,monthLength(targetYear,targetMonth)));
+}
+function periodTarget(amount) {
+  return state.view === "month" ? shiftDate(state.focus,amount) : shiftDate(state.focus,0,amount);
+}
+function deadlineDays() {
+  const days = new Map();
+  const matching = state.tasks.filter(task => !state.country || !task.country || task.country === state.country);
+  for (const task of matching.sort((a,b) => a.title.localeCompare(b.title))) {
+    if (!days.has(task.due)) days.set(task.due,[]);
+    days.get(task.due).push(task);
+  }
+  return days;
+}
+function deadlineCount(count) { return count+(count === 1 ? " deadline" : " deadlines"); }
+function taskButton(task, sidebar = false) {
+  const country = COUNTRIES[task.country] || "All markets";
+  const target = button("",sidebar ? "" : "deadline-chip",() => openDeadlineEditor(task));
+  const title = el("span","",task.title);
+  if (sidebar) title.append(el("small","",country));
+  target.append(el("span","deadline-dot"),title);
+  target.title = [task.title,country,displayDate(task.due)].join(" · ");
+  target.setAttribute("aria-label","Edit task deadline: "+target.title);
+  return target;
+}
+function renderDeadlines(days, restoreDayFocus = false) {
+  const [year,month] = dateParts(state.deadlineDay);
+  $("deadline-month").textContent = MONTHS[month-1]+" "+year;
+  $("deadline-date").textContent = displayDate(state.deadlineDay);
+  const selected = days.get(state.deadlineDay) || [];
+  $("deadline-status").textContent = state.ready
+    ? (selected.length ? deadlineCount(selected.length) : "No deadlines on this date")
+    : "Deadlines appear when the calendar is ready";
+  $("deadline-previous").disabled = !validDate(shiftDate(state.deadlineDay,-1));
+  $("deadline-next").disabled = !validDate(shiftDate(state.deadlineDay,1));
+  const nodes = WEEK.map(day => {
+    const label = el("span","mini-label",day[0]);
+    label.title = day;
+    return label;
+  });
+  for (let i=0;i<monthOffset(year,month);i++) nodes.push(el("span"));
+  const today = todayKey();
+  let selectedButton;
+  for (let date=1;date<=monthLength(year,month);date++) {
+    const key = dayKey(year,month,date);
+    const matching = days.get(key) || [];
+    const day = button(date,"deadline-day",() => {
+      state.deadlineDay = key;
+      renderDeadlines(days,true);
+    });
+    day.setAttribute("aria-label",displayDate(key)+", "+deadlineCount(matching.length));
+    day.setAttribute("aria-pressed",String(key === state.deadlineDay));
+    if (key === state.deadlineDay) selectedButton = day;
+    if (key === today) day.setAttribute("aria-current","date");
+    if (matching.length) {
+      day.append(el("span","deadline-dot"));
+      day.title = deadlineCount(matching.length);
+    }
+    nodes.push(day);
+  }
+  $("deadline-grid").replaceChildren(...nodes);
+  $("deadline-list").replaceChildren(...selected.map(task => {
+    const row = el("li");
+    row.append(taskButton(task,true));
+    return row;
+  }));
+  if (restoreDayFocus) selectedButton?.focus();
+}
+function campaignButton(item) {
+  const chip = button("", "campaign", () => openEditor(item));
+  chip.title = [item.title,COUNTRIES[item.country],dateRange(item)].join(" · ");
+  chip.setAttribute("aria-label",chip.title);
+  chip.append(el("span","campaign-title",item.title));
+  if (!state.country) chip.append(el("span","country-code",item.country));
+  colour(chip,item);
+  return chip;
+}
+function showMonth(year, month, campaigns, daysWithTasks = new Map()) {
+  const scroll = el("div","calendar-scroll");
+  scroll.tabIndex = 0;
+  scroll.setAttribute("aria-label","Monthly calendar");
+  const grid = el("div","month-grid");
+  WEEK.forEach(day => grid.append(el("div","weekday",day)));
+  const offset = monthOffset(year,month);
+  const first = addDays(dayKey(year,month,1),-offset);
+  const days = Math.ceil((offset+monthLength(year,month))/7)*7;
+  const today = todayKey();
+  for (let i=0;i<days;i++) {
+    const key = addDays(first,i);
+    const [,dayMonth,date] = dateParts(key);
+    const cell = el("div",dayMonth === month ? "day" : "day outside");
+    const day = button(date,key === today ? "day-num today" : "day-num",() => openEditor(null,key));
+    day.disabled = !state.ready || !validDate(key) || state.reauth;
+    day.setAttribute("aria-label",validDate(key) ? "Add campaign on "+displayDate(key) : String(date));
+    if (key === today) day.setAttribute("aria-current","date");
+    cell.append(day);
+    for (const task of daysWithTasks.get(key) || []) cell.append(taskButton(task));
+    campaigns.filter(item => inRange(item,key,key)).forEach(item => cell.append(campaignButton(item)));
+    grid.append(cell);
+  }
+  scroll.append(grid);
+  return scroll;
+}
+function showYear(year, campaigns, daysWithTasks = new Map()) {
+  const grid = el("div","year-grid");
+  const today = todayKey();
+  MONTHS.forEach((name,index) => {
+    const month = index+1;
+    const first = dayKey(year,month,1);
+    const length = monthLength(year,month);
+    const monthly = campaigns.filter(item => inRange(item,first,dayKey(year,month,length)));
+    const card = el("section","year-card");
+    const heading = el("h3");
+    heading.append(button(name,"",() => switchFocus(first,"month")));
+    const mini = el("div","mini-grid");
+    WEEK.forEach(day => {
+      const label = el("div","mini-label",day[0]);
+      label.title = day;
+      mini.append(label);
+    });
+    for (let i=0;i<monthOffset(year,month);i++) mini.append(el("span"));
+    for (let date=1;date<=length;date++) {
+      const key = dayKey(year,month,date);
+      const matching = monthly.filter(item => inRange(item,key,key));
+      const day = button(date,"mini-day",() => switchFocus(key,"month"));
+      const tasks = daysWithTasks.get(key) || [];
+      day.setAttribute("aria-label",[displayDate(key),campaignCount(matching.length),deadlineCount(tasks.length)].join(", "));
+      if (key === today) {
+        day.classList.add("today");
+        day.setAttribute("aria-current","date");
+      }
+      if (matching.length) {
+        day.classList.add("has-event");
+        colour(day,matching[0]);
+      }
+      if (tasks.length) {
+        day.classList.add("has-deadline");
+        day.append(el("span","deadline-dot"));
+      }
+      day.title = [...tasks,...matching].map(item => item.title).join(", ");
+      mini.append(day);
+    }
+    card.append(heading,mini,el("p","year-totals",campaignCount(monthly.length)));
+    grid.append(card);
+  });
+  return grid;
+}
+function monthPosition(key, end = false) {
+  const [year,month,day] = dateParts(key);
+  return (month-1+(day-1+Number(end))/monthLength(year,month))/12*100;
+}
+function showGantt(year, campaigns) {
+  if (!campaigns.length) return el("p","empty","No campaigns in this year for the selected countries.");
+  const start = dayKey(year,1,1);
+  const end = dayKey(year,12,31);
+  const scroll = el("div","gantt-scroll");
+  scroll.tabIndex = 0;
+  scroll.setAttribute("aria-label","Yearly campaign timeline");
+  const grid = el("div","gantt-grid");
+  const head = el("div","gantt-head");
+  const headings = el("div","gantt-months");
+  MONTHS.forEach(month => headings.append(el("span","",month.slice(0,3))));
+  head.append(el("span","","Campaign"),headings);
+  grid.append(head);
+  for (const item of campaigns) {
+    const row = el("div","gantt-row");
+    const label = button("","row-label",() => openEditor(item));
+    label.append(el("strong","",item.title),el("small","",COUNTRIES[item.country]));
+    const track = el("div","gantt-track");
+    MONTHS.forEach(() => track.append(el("span")));
+    const left = monthPosition(item.start < start ? start : item.start);
+    const right = monthPosition(item.end > end ? end : item.end,true);
+    const bar = button("","gantt-bar",() => openEditor(item));
+    bar.style.left = left+"%";
+    bar.style.width = (right-left)+"%";
+    bar.title = item.title+" · "+dateRange(item);
+    bar.setAttribute("aria-label",bar.title);
+    colour(bar,item);
+    track.append(bar);
+    row.append(label,track);
+    grid.append(row);
+  }
+  scroll.append(grid,el("p","note","Each bar runs from the campaign’s start date through its end date."));
+  return scroll;
+}
+function campaignCount(count) { return count+(count === 1 ? " campaign" : " campaigns"); }
+function render() {
+  const [year,month] = dateParts(state.focus);
+  const [start,end] = scopeRange();
+  const campaigns = filteredCampaigns();
+  const current = campaigns.filter(item => inRange(item,start,end));
+  const daysWithTasks = deadlineDays();
+  let dueCount = 0;
+  for (const [date,tasks] of daysWithTasks) {
+    if (date >= start && date <= end) dueCount += tasks.length;
+  }
+  $("period-title").textContent = state.view === "month" ? MONTHS[month-1]+" "+year : String(year);
+  $("count").textContent = state.ready ? campaignCount(current.length)+" · "+deadlineCount(dueCount) : "";
+  setBusy(state.busy);
+  $("previous").disabled = !validDate(periodTarget(-1));
+  $("next").disabled = !validDate(periodTarget(1));
+  $("mobile-note").classList.toggle("active",state.view === "month" || state.view === "gantt" && current.length > 0);
+  document.querySelectorAll("[data-view]").forEach(tab =>
+    tab.setAttribute("aria-pressed",String(tab.dataset.view === state.view)));
+  const content = state.view === "month" ? showMonth(year,month,campaigns,daysWithTasks)
+    : state.view === "year" ? showYear(year,current,daysWithTasks) : showGantt(year,current);
+  $("calendar").replaceChildren(content);
+  renderDeadlines(daysWithTasks);
+}
+function notice(message, error = false) {
+  const node = $("notice");
+  node.textContent = message;
+  node.hidden = !message;
+  node.classList.toggle("error",error);
+}
+function pathParts(item) {
+  return ["Calendar",...item.start.split("-"),COUNTRIES[item.country]];
+}
+function updatePath() {
+  const start = form.elements.start.value;
+  const country = form.elements.country.value;
+  const locationHint = IS_CLOUD && validDate(start) && Object.hasOwn(COUNTRIES,country)
+    ? pathParts({start,country}).join(" / ")+" · "
+    : IS_CLOUD ? "Choose a start date and country to see the upload folder. " : "Files are stored in this browser. ";
+  $("flyer-path").textContent = locationHint+"Up to "+MAX_FILES+" files, 25 MB each.";
+}
+function safeLink(value) {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" && parsed.hostname.endsWith(".sharepoint.com") ? parsed.href : "";
+  } catch { return ""; }
+}
+async function downloadLocal(attachment) {
+  try {
+    const blob = await readLocal("files","get",attachment.id);
+    if (!blob) throw new Error("This flyer is missing from this browser.");
+    const url = URL.createObjectURL(blob);
+    const link = el("a");
+    link.href = url;
+    link.download = attachment.name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url),30000);
+  } catch (error) { formFeedback(error.message); }
+}
+function renderFiles() {
+  const list = $("attachments");
+  list.replaceChildren();
+  for (const file of draft.attachments) {
+    const row = el("li","file-row");
+    const label = el("span");
+    const link = safeLink(file.url);
+    if (link) {
+      const opener = el("a","",file.name);
+      opener.href = link;
+      opener.target = "_blank";
+      opener.rel = "noopener noreferrer";
+      label.append(opener);
+    } else if (!IS_CLOUD) {
+      label.append(button(file.name,"btn small",() => downloadLocal(file)));
+    } else label.textContent = file.name;
+    if (file.path) label.append(el("small","",file.path));
+    row.append(label,button("Remove","btn small",() => {
+      draft.attachments = draft.attachments.filter(attachment => attachment.id !== file.id);
+      renderFiles();
+    }));
+    list.append(row);
+  }
+  for (const file of draft.pending) {
+    const row = el("li","file-row");
+    const label = el("span","",file.blob.name);
+    label.append(el("small","","Ready to attach"));
+    row.append(label,button("Remove","btn small",() => {
+      draft.pending = draft.pending.filter(attachment => attachment.id !== file.id);
+      renderFiles();
+    }));
+    list.append(row);
+  }
+}
+function formFeedback(message = "") { $("form-feedback").textContent = message; }
+function openEditor(item, key = state.focus) {
+  if (!state.ready || state.busy || state.reauth || editor.open) return;
+  draft = {original:item,id:item?.id || crypto.randomUUID(),attachments:[...(item?.attachments || [])],pending:[]};
+  form.reset();
+  form.elements.title.value = item?.title || "";
+  form.elements.country.value = item?.country || state.country || "";
+  form.elements.start.value = item?.start || key;
+  form.elements.end.value = item?.end || key;
+  form.elements.colour.value = item?.colour || "Berry";
+  form.elements.notes.value = item?.notes || "";
+  $("editor-title").textContent = item ? "Edit campaign" : "New campaign";
+  $("delete").hidden = !item;
+  formFeedback();
+  renderFiles();
+  updatePath();
+  editor.showModal();
+  form.elements.title.focus();
+}
+function setBusy(busy) {
+  state.busy = busy;
+  const cannotEdit = busy || !state.ready || state.reauth;
+  $("add").disabled = cannotEdit;
+  $("add-deadline").disabled = cannotEdit;
+  $("sync").disabled = busy || state.reauth;
+  $("sign-out").disabled = busy;
+}
+function editorBusy(busy, label = "Save campaign") {
+  setBusy(busy);
+  Array.from(form.elements).forEach(control => { control.disabled = busy; });
+  $("save").textContent = label;
+}
+function cleanRecord(item) {
+  if (item.kind === "task") {
+    return {id:item.id,kind:"task",title:item.title,country:item.country,due:item.due};
+  }
+  return {id:item.id,title:item.title,country:item.country,start:item.start,end:item.end,
+    colour:item.colour,notes:item.notes,attachments:item.attachments};
+}
+function setRecords(records) {
+  state.campaigns = records.filter(item => item.kind !== "task");
+  state.tasks = records.filter(item => item.kind === "task");
+}
+async function saveCampaign(event) {
+  event.preventDefault();
+  if (state.busy || state.reauth) return;
+  const data = new FormData(form);
+  const item = {id:draft.id,title:data.get("title").trim(),country:data.get("country"),
+    start:data.get("start"),end:data.get("end"),colour:data.get("colour"),
+    notes:data.get("notes").trim(),attachments:[...draft.attachments]};
+  if (!item.title || !Object.hasOwn(COUNTRIES,item.country) || !validDate(item.start) || !validDate(item.end) || item.end < item.start) {
+    formFeedback("Enter a campaign name, choose a country and set an end date on or after the start date.");
+    return;
+  }
+  editorBusy(true,"Saving…");
+  formFeedback();
+  try {
+    const saved = IS_CLOUD ? await saveCloud(item,draft.original,draft.pending)
+      : await saveLocal(item,draft.original,draft.pending);
+    state.campaigns = [...state.campaigns.filter(campaign => campaign.id !== saved.id),saved];
+    if (state.country && state.country !== saved.country) {
+      state.country = saved.country;
+      $("country-filter").value = saved.country;
+    }
+    editor.close();
+    switchFocus(saved.start);
+    notice("Campaign saved.");
+  } catch (error) { reportError(error,formFeedback); }
+  finally { editorBusy(false); }
+}
+async function deleteCampaign() {
+  if (state.busy || state.reauth || !draft.original) return;
+  const item = draft.original;
+  const message = IS_CLOUD
+    ? "Delete “"+item.title+"” from the shared calendar? Its flyers will stay in SharePoint."
+    : "Delete “"+item.title+"” and its local flyers?";
+  if (!window.confirm(message)) return;
+  editorBusy(true,"Deleting…");
+  formFeedback();
+  try {
+    if (IS_CLOUD) await deleteCloud(item);
+    else await deleteLocal(item);
+    state.campaigns = state.campaigns.filter(campaign => campaign.id !== item.id);
+    editor.close();
+    render();
+    notice("Campaign deleted.");
+  } catch (error) { reportError(error,formFeedback); }
+  finally { editorBusy(false); }
+}
+function addFiles() {
+  const input = $("flyers");
+  const messages = [];
+  for (const blob of input.files) {
+    if (draft.pending.length+draft.attachments.length >= MAX_FILES) {
+      messages.push("A campaign can have up to "+MAX_FILES+" flyers.");
+      break;
+    }
+    if (blob.size === 0 || blob.size > MAX_FILE_SIZE) {
+      messages.push("Choose a nonempty file up to 25 MB for "+blob.name+".");
+      continue;
+    }
+    draft.pending.push({id:crypto.randomUUID(),blob});
+  }
+  input.value = "";
+  formFeedback(messages.join(" "));
+  renderFiles();
+}
+
+function deadlineFeedback(message = "") { $("deadline-feedback").textContent = message; }
+function openDeadlineEditor(task) {
+  if (!state.ready || state.busy || state.reauth || editor.open || deadlineEditor.open) return;
+  deadlineDraft = {original:task,id:task?.id || crypto.randomUUID()};
+  deadlineForm.reset();
+  deadlineForm.elements.title.value = task?.title || "";
+  deadlineForm.elements.country.value = task?.country ?? state.country;
+  deadlineForm.elements.due.value = task?.due || state.deadlineDay;
+  $("deadline-editor-title").textContent = task ? "Edit task deadline" : "New task deadline";
+  $("deadline-delete").hidden = !task;
+  deadlineFeedback();
+  deadlineEditor.showModal();
+  deadlineForm.elements.title.focus();
+}
+function deadlineEditorBusy(busy, label = "Save task") {
+  setBusy(busy);
+  Array.from(deadlineForm.elements).forEach(control => { control.disabled = busy; });
+  $("deadline-save").textContent = label;
+}
+async function saveDeadline(event) {
+  event.preventDefault();
+  if (state.busy || state.reauth) return;
+  const data = new FormData(deadlineForm);
+  const task = {id:deadlineDraft.id,kind:"task",title:data.get("title").trim(),
+    due:data.get("due"),country:data.get("country")};
+  if (!task.title || !validDate(task.due) || (task.country && !Object.hasOwn(COUNTRIES,task.country))) {
+    deadlineFeedback("Enter a task name, a valid deadline and a country or All markets.");
+    return;
+  }
+  deadlineEditorBusy(true,"Saving…");
+  deadlineFeedback();
+  try {
+    const original = deadlineDraft.original;
+    const saved = IS_CLOUD ? await saveCloud(task,original) : await saveLocal(task,original);
+    state.tasks = [...state.tasks.filter(item => item.id !== saved.id),saved];
+    if (state.country && saved.country && state.country !== saved.country) {
+      state.country = saved.country;
+      $("country-filter").value = saved.country;
+    }
+    deadlineEditor.close();
+    switchFocus(saved.due);
+    notice("Task deadline saved.");
+  } catch (error) { reportError(error,deadlineFeedback); }
+  finally { deadlineEditorBusy(false); }
+}
+async function deleteDeadline() {
+  if (state.busy || state.reauth || !deadlineDraft.original) return;
+  const task = deadlineDraft.original;
+  if (!window.confirm("Delete the task deadline “"+task.title+"”?")) return;
+  deadlineEditorBusy(true,"Deleting…");
+  deadlineFeedback();
+  try {
+    if (IS_CLOUD) await deleteCloud(task);
+    else await deleteLocal(task);
+    state.tasks = state.tasks.filter(item => item.id !== task.id);
+    deadlineEditor.close();
+    render();
+    notice("Task deadline deleted.");
+  } catch (error) { reportError(error,deadlineFeedback); }
+  finally { deadlineEditorBusy(false); }
+}
+
+function localDatabase() {
+  if (!dbConnection) dbConnection = new Promise((resolve,reject) => {
+    const request = indexedDB.open("rezlive-campaign-calendar",1);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore("campaigns",{keyPath:"id"});
+      request.result.createObjectStore("files");
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  return dbConnection;
+}
+async function readLocal(store, method, key) {
+  const db = await localDatabase();
+  return new Promise((resolve,reject) => {
+    const request = db.transaction(store).objectStore(store)[method](key);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+function changedRecord() {
+  return new Error(IS_CLOUD
+    ? "This item changed since you opened it. Close the editor, refresh the calendar and reopen the item."
+    : "This item changed in another tab. Reload the page to get the latest version.");
+}
+async function changeLocal(item, original, pending) {
+  const db = await localDatabase();
+  const key = item?.id || original.id;
+  return new Promise((resolve,reject) => {
+    const tx = db.transaction(["campaigns","files"],"readwrite");
+    const campaigns = tx.objectStore("campaigns");
+    const files = tx.objectStore("files");
+    const read = campaigns.get(key);
+    let issue;
+    tx.oncomplete = () => resolve(item);
+    tx.onabort = () => reject(issue || tx.error || new Error("Could not save to this browser."));
+    read.onsuccess = () => {
+      if ((read.result?.revision || null) !== (original?.revision || null)) {
+        issue = changedRecord();
+        tx.abort();
+        return;
+      }
+      const remaining = new Set(item?.attachments?.map(file => file.id));
+      for (const file of original?.attachments || []) {
+        if (!remaining.has(file.id)) files.delete(file.id);
+      }
+      if (!item) {
+        campaigns.delete(key);
+        return;
+      }
+      for (const file of pending) files.put(file.blob,file.id);
+      campaigns.put(item);
+    };
+  });
+}
+function saveLocal(item, original, pending = []) {
+  const record = {...item,revision:crypto.randomUUID()};
+  if (record.kind !== "task") {
+    const newFiles = pending.map(file => ({id:file.id,name:file.blob.name}));
+    record.attachments = [...item.attachments,...newFiles];
+  }
+  return changeLocal(record,original,pending);
+}
+function deleteLocal(item) { return changeLocal(null,item,[]); }
+
+function loadMicrosoftLibrary() {
+  if (window.msal) return Promise.resolve();
+  return new Promise((resolve,reject) => {
+    const script = el("script");
+    script.src = new URL("msal-browser.min.js",location.href).href;
+    script.onload = resolve;
+    script.onerror = () => {
+      script.remove();
+      reject(new Error("Microsoft sign-in needs msal-browser.min.js next to index.html. See SETUP.md."));
+    };
+    document.head.append(script);
+  });
+}
+function microsoftConfig() {
+  const guid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  if (!guid.test(MICROSOFT.tenantId) || !guid.test(MICROSOFT.clientId) || !MICROSOFT.siteUrl) {
+    throw new Error("Set the Microsoft tenant ID, client ID and SharePoint site URL in index.html.");
+  }
+  let site;
+  let redirect;
+  try {
+    site = new URL(MICROSOFT.siteUrl);
+    redirect = new URL(MICROSOFT.redirectUri || "./",location.href);
+  } catch {
+    throw new Error("Check the SharePoint site and sign-in URLs in index.html.");
+  }
+  if (site.protocol !== "https:" || !site.hostname.endsWith(".sharepoint.com") ||
+      /-my\.sharepoint\.com$/.test(site.hostname) || site.search || site.hash ||
+      site.port || site.username || site.password) {
+    throw new Error("Use the HTTPS address of a SharePoint team site, such as /sites/Marketing.");
+  }
+  if (redirect.origin !== location.origin || redirect.protocol !== "https:" || redirect.search || redirect.hash) {
+    throw new Error("Open the published HTTPS page using the registered Microsoft sign-in address.");
+  }
+  const path = site.pathname.replace(/\/+$/,"");
+  return {sitePath:path ? "/sites/"+site.hostname+":"+path : "/sites/root",redirect:redirect.href};
+}
+class GraphError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+async function graph(path, options = {}) {
+  const url = path.startsWith("/") ? new URL(GRAPH+path) : new URL(path);
+  if (url.origin !== "https://graph.microsoft.com" || !url.pathname.startsWith("/v1.0/")) {
+    throw new Error("Microsoft Graph returned an unexpected address.");
+  }
+  const {accessToken} = await auth.acquireTokenSilent({scopes:SCOPES,account});
+  const headers = new Headers(options.headers);
+  headers.set("Authorization","Bearer "+accessToken);
+  if (options.body instanceof Blob) headers.set("Content-Type","text/plain");
+  else if (options.body !== undefined) headers.set("Content-Type","application/json");
+  const response = await fetch(url,{method:options.method || "GET",headers,
+    body:options.body instanceof Blob ? options.body : JSON.stringify(options.body),redirect:"error"});
+  if (!response.ok) throw new GraphError(response.status,"Microsoft Graph returned HTTP "+response.status+".");
+  if (response.status === 204) return null;
+  return response.json();
+}
+async function pages(path) {
+  const entries = [];
+  while (path) {
+    const result = await graph(path);
+    entries.push(...result.value);
+    path = result["@odata.nextLink"];
+  }
+  return entries;
+}
+const ITEM_FIELDS = "$expand=fields($select=Title,CampaignKey,CampaignData)";
+async function teamStorage() {
+  if (team) return team;
+  const config = microsoftConfig();
+  const site = await graph(config.sitePath+"?$select=id");
+  const sitePath = "/sites/"+site.id;
+  const [lists,drives] = await Promise.all([
+    pages(sitePath+"/lists?$select=id,displayName"),
+    pages(sitePath+"/drives?$select=id,name")
+  ]);
+  const list = lists.find(candidate => candidate.displayName === MICROSOFT.listName);
+  const drive = drives.find(candidate => candidate.name === MICROSOFT.libraryName);
+  if (!list || !drive) {
+    throw new Error("SharePoint could not find the configured campaign list or flyer library. Check SETUP.md and your site access.");
+  }
+  const listPath = sitePath+"/lists/"+encodeURIComponent(list.id);
+  const columns = await pages(listPath+"/columns?$select=name,enforceUniqueValues");
+  if (!columns.some(col => col.name === "CampaignKey" && col.enforceUniqueValues) ||
+      !columns.some(col => col.name === "CampaignData")) {
+    throw new Error("The campaign list needs CampaignData and a unique CampaignKey. See SETUP.md.");
+  }
+  team = {items:listPath+"/items",drive:"/drives/"+encodeURIComponent(drive.id)};
+  return team;
+}
+function parseCloud(row) {
+  let item;
+  try { item = JSON.parse(row.fields?.CampaignData); }
+  catch { throw new Error("Campaign list item "+row.id+" has invalid CampaignData."); }
+  const invalid = () => new Error("Calendar list item "+row.id+" has invalid fields.");
+  if (!item || typeof item.id !== "string" || item.id !== row.fields.CampaignKey || typeof item.title !== "string") {
+    throw invalid();
+  }
+  if (item.kind === "task") {
+    if (!validDate(item.due) || (item.country !== "" && !Object.hasOwn(COUNTRIES,item.country))) throw invalid();
+  } else if (!Object.hasOwn(COUNTRIES,item.country) || !Object.hasOwn(PALETTE,item.colour) ||
+      !validDate(item.start) || !validDate(item.end) || item.end < item.start ||
+      typeof item.notes !== "string" || !Array.isArray(item.attachments) ||
+      item.attachments.some(file => !file || typeof file.id !== "string" || typeof file.name !== "string")) {
+    throw invalid();
+  }
+  return {...cleanRecord(item),recordId:row.id,etag:row.eTag || row["@odata.etag"] || row.fields?.["@odata.etag"]};
+}
+async function findCloud(items, id) {
+  const filter = encodeURIComponent("fields/CampaignKey eq '"+id+"'");
+  const rows = await pages(items+"?"+ITEM_FIELDS+"&$filter="+filter);
+  return rows.length ? parseCloud(rows[0]) : null;
+}
+async function getCloud(items, recordId) {
+  return parseCloud(await graph(items+"/"+encodeURIComponent(recordId)+"?"+ITEM_FIELDS));
+}
+async function listCloud() {
+  const {items} = await teamStorage();
+  const rows = await pages(items+"?"+ITEM_FIELDS+"&$top=200");
+  return rows.filter(row => row.fields?.CampaignKey || row.fields?.CampaignData).map(parseCloud);
+}
+function cloudName(value) {
+  return value.replace(/["*:<>?/\\|#%\u0000-\u001f]/g,"-").trim().replace(/^\.+|\.+$/g,"") || "flyer";
+}
+async function folderId(drive, parent, name) {
+  const base = drive+"/items/"+encodeURIComponent(parent);
+  const lookup = async () => {
+    try {
+      const item = await graph(base+":/"+encodeURIComponent(name));
+      if (!item.folder) throw new Error("A SharePoint file already uses the folder name "+name+".");
+      return item.id;
+    } catch (error) {
+      if (error.status !== 404) throw error;
+      return null;
+    }
+  };
+  const existing = await lookup();
+  if (existing) return existing;
+  try {
+    const folder = await graph(base+"/children",{method:"POST",body:{
+      name,folder:{},"@microsoft.graph.conflictBehavior":"fail"
+    }});
+    return folder.id;
+  } catch (error) {
+    if (error.status === 409) {
+      const concurrent = await lookup();
+      if (concurrent) return concurrent;
+    }
+    throw error;
+  }
+}
+async function uploadCloud(drive, item, files) {
+  if (!files.length) return [];
+  const parts = pathParts(item).map(cloudName);
+  const root = await graph(drive+"/root?$select=id");
+  let parent = root.id;
+  for (const name of parts) parent = await folderId(drive,parent,name);
+  const attachments = [];
+  for (const file of files) {
+    const cleanName = cloudName(file.blob.name);
+    const index = cleanName.lastIndexOf(".");
+    const ext = index > 0 && cleanName.length-index <= 16 ? cleanName.slice(index) : "";
+    const stem = ext ? cleanName.slice(0,index) : cleanName;
+    const storedName = file.id+"--"+Array.from(stem).slice(0,74).join("")+ext;
+    const address = drive+"/items/"+encodeURIComponent(parent)+":/"+encodeURIComponent(storedName)+":/content";
+    const uploaded = await graph(address,{method:"PUT",body:file.blob});
+    const fileUrl = uploaded.webUrl || (await graph(drive+"/items/"+encodeURIComponent(uploaded.id)+"?$select=webUrl")).webUrl;
+    if (!safeLink(fileUrl)) throw new Error("SharePoint did not return a link to "+file.blob.name+".");
+    attachments.push({id:file.id,name:file.blob.name,url:fileUrl,path:parts.join(" / ")});
+  }
+  return attachments;
+}
+function sameRecord(a, b) {
+  return JSON.stringify(cleanRecord(a)) === JSON.stringify(cleanRecord(b));
+}
+async function saveCloud(item, original, pending = []) {
+  const {items,drive} = await teamStorage();
+  let current;
+  if (original) {
+    try { current = await getCloud(items,original.recordId); }
+    catch (error) { if (error.status === 404) throw changedRecord(); throw error; }
+    if (!current.etag || !original.etag) throw new Error("SharePoint did not supply a revision for this item. Refresh and try again.");
+  } else current = await findCloud(items,item.id);
+  const sameRevision = original && current.etag === original.etag;
+  // Retries can reuse uploads using their generated names, even after an interrupted save.
+  if (current && !sameRevision) {
+    const retryFiles = pending.map(file => current.attachments?.find(saved => saved.id === file.id));
+    const retried = {...item,attachments:[...(item.attachments || []),...retryFiles]};
+    if (retryFiles.every(Boolean) && sameRecord(current,retried)) return current;
+    throw changedRecord();
+  }
+  if (pending.length) {
+    item.attachments.push(...await uploadCloud(drive,item,pending));
+  }
+  const fields = {Title:item.title,CampaignKey:item.id,CampaignData:JSON.stringify(cleanRecord(item))};
+  let rowId = original?.recordId;
+  if (rowId) {
+    await graph(items+"/"+encodeURIComponent(rowId)+"/fields",{
+      method:"PATCH",headers:{"If-Match":original.etag},body:fields
+    });
+  } else {
+    const created = await graph(items,{method:"POST",body:{fields}});
+    rowId = created.id;
+  }
+  return getCloud(items,rowId);
+}
+async function deleteCloud(item) {
+  if (!item.etag) throw new Error("SharePoint did not supply a revision for this item. Refresh and try again.");
+  const {items} = await teamStorage();
+  try {
+    await graph(items+"/"+encodeURIComponent(item.recordId),{method:"DELETE",headers:{"If-Match":item.etag}});
+  } catch (error) { if (error.status !== 404) throw error; }
+}
+function reportError(error, display = message => notice(message,true)) {
+  if ((window.msal && error instanceof window.msal.InteractionRequiredAuthError) || error.status === 401) {
+    state.reauth = true;
+    $("sign-in").textContent = "Reconnect Microsoft 365";
+    $("sign-in").hidden = false;
+    display("Your Microsoft session needs to be renewed. Close any open editor and select Reconnect Microsoft 365.");
+  } else if (error.status === 403) {
+    display("Microsoft denied access. Check the app’s Microsoft Graph permission and your SharePoint access.");
+  } else if (error.status === 412) display(changedRecord().message);
+  else if (error.status === 429) display("Microsoft is limiting requests. Wait a moment, then retry.");
+  else display(error.message || "Something went wrong. Please try again.");
+}
+async function refreshCloud() {
+  if (!account || state.busy) return;
+  state.busy = true;
+  notice("Loading the shared calendar…");
+  render();
+  try {
+    setRecords(await listCloud());
+    state.ready = true;
+    notice("");
+  } catch (error) { reportError(error); }
+  finally { state.busy = false; render(); }
+}
+async function startMicrosoft() {
+  $("account-state").textContent = "Microsoft 365";
+  $("storage-note").textContent = "Campaigns, task deadlines and flyers are shared through your team’s SharePoint site.";
+  $("sign-in").hidden = false;
+  $("sign-in").disabled = true;
+  try {
+    const config = microsoftConfig();
+    await loadMicrosoftLibrary();
+    auth = new window.msal.PublicClientApplication({
+      auth:{clientId:MICROSOFT.clientId,authority:"https://login.microsoftonline.com/"+MICROSOFT.tenantId,
+        redirectUri:config.redirect,postLogoutRedirectUri:config.redirect,navigateToLoginRequestUrl:false},
+      cache:{cacheLocation:"sessionStorage"}
+    });
+    await auth.initialize();
+    const response = await auth.handleRedirectPromise();
+    account = response?.account || auth.getActiveAccount() || auth.getAllAccounts()[0];
+    $("sign-in").disabled = false;
+    if (!account) {
+      notice("Connect your work account to open the shared marketing calendar.");
+      return;
+    }
+    auth.setActiveAccount(account);
+    $("account-state").textContent = "Microsoft 365 connected";
+    $("account-state").classList.add("connected");
+    $("sign-in").hidden = true;
+    $("sign-out").hidden = false;
+    $("sync").hidden = false;
+    await refreshCloud();
+  } catch (error) { reportError(error); }
+}
+function bindControls() {
+  fillCountries($("country-filter"),"All countries");
+  fillCountries(form.elements.country,"Choose a country");
+  fillCountries(deadlineForm.elements.country,"All markets");
+  for (const [name,hex] of Object.entries(PALETTE)) {
+    const label = el("label","swatch");
+    label.style.setProperty("--event",hex);
+    const input = el("input");
+    input.type = "radio";
+    input.name = "colour";
+    input.value = name;
+    input.defaultChecked = name === "Berry";
+    label.append(input,document.createTextNode(name));
+    $("swatches").append(label);
+  }
+  document.querySelectorAll("[data-view]").forEach(tab =>
+    tab.addEventListener("click",() => {
+      state.view = tab.dataset.view;
+      render();
+    }));
+  $("country-filter").addEventListener("change",event => {
+    state.country = event.target.value;
+    render();
+  });
+  $("previous").addEventListener("click",() => switchFocus(periodTarget(-1)));
+  $("next").addEventListener("click",() => switchFocus(periodTarget(1)));
+  $("today").addEventListener("click",() => switchFocus(todayKey()));
+  $("add").addEventListener("click",() => openEditor(null));
+  $("deadline-previous").addEventListener("click",() => {
+    state.deadlineDay = shiftDate(state.deadlineDay,-1);
+    renderDeadlines(deadlineDays());
+  });
+  $("deadline-next").addEventListener("click",() => {
+    state.deadlineDay = shiftDate(state.deadlineDay,1);
+    renderDeadlines(deadlineDays());
+  });
+  $("add-deadline").addEventListener("click",() => openDeadlineEditor(null));
+  $("deadline-close").addEventListener("click",() => deadlineEditor.close());
+  $("deadline-cancel").addEventListener("click",() => deadlineEditor.close());
+  $("deadline-delete").addEventListener("click",deleteDeadline);
+  deadlineEditor.addEventListener("cancel",event => { if (state.busy) event.preventDefault(); });
+  deadlineForm.addEventListener("submit",saveDeadline);
+  $("close").addEventListener("click",() => editor.close());
+  $("cancel").addEventListener("click",() => editor.close());
+  $("delete").addEventListener("click",deleteCampaign);
+  $("flyers").addEventListener("change",addFiles);
+  form.elements.country.addEventListener("change",updatePath);
+  form.elements.start.addEventListener("change",() => {
+    if (form.elements.end.value < form.elements.start.value) form.elements.end.value = form.elements.start.value;
+    updatePath();
+  });
+  editor.addEventListener("cancel",event => { if (state.busy) event.preventDefault(); });
+  form.addEventListener("submit",saveCampaign);
+  $("sync").addEventListener("click",refreshCloud);
+  $("sign-in").addEventListener("click",async () => {
+    try {
+      if (state.reauth && account) await auth.acquireTokenRedirect({scopes:SCOPES,account});
+      else await auth.loginRedirect({scopes:SCOPES});
+    } catch (error) { reportError(error); }
+  });
+  $("sign-out").addEventListener("click",async () => {
+    try { await auth.logoutRedirect({account}); }
+    catch (error) { reportError(error); }
+  });
+}
+async function start() {
+  // MSAL may open the redirect URL in a hidden iframe during silent token renewal.
+  if (IS_CLOUD && window.self !== window.top) return;
+  bindControls();
+  render();
+  if (IS_CLOUD) await startMicrosoft();
+  else {
+    $("storage-note").textContent = "Local mode · Campaigns, task deadlines and flyers are saved in this browser on this device.";
+    try {
+      setRecords(await readLocal("campaigns","getAll"));
+      state.ready = true;
+      render();
+    } catch (error) { notice("Browser storage is unavailable. Open this page in a regular Chrome or Edge window.",true); }
+  }
+}
+start();
+</script>
+</body>
+</html>
