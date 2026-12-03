@@ -193,7 +193,9 @@ legend{font-size:.91rem;font-weight:680;padding:0;margin-bottom:6px}
 <header class="topbar">
   <strong>Marketing workspace</strong>
   <div class="account">
-    <span id="account-state" class="account-state">Local workspace</span>
+    <span id="account-state" class="account-state">This browser only</span>
+    <button id="transfer" type="button" class="btn small" hidden></button>
+    <input id="calendar-backup" type="file" accept=".rezcalendar" aria-label="Calendar backup file" hidden>
     <button id="sync" type="button" class="btn small" hidden>Refresh</button>
     <button id="sign-in" type="button" class="btn small" hidden>Connect Microsoft 365</button>
     <button id="sign-out" type="button" class="btn small" hidden>Sign out</button>
@@ -234,7 +236,7 @@ legend{font-size:.91rem;font-weight:680;padding:0;margin-bottom:6px}
   <div class="dialog-head"><h2 id="editor-title">New campaign</h2><button type="button" class="btn small" id="close">Close</button></div>
   <div class="form-grid">
     <label class="field full">Campaign name<input name="title" required maxlength="120" autocomplete="off"></label>
-    <label class="field full">Country<select name="country" required></select></label>
+    <label class="field full">Country<select name="country"></select></label>
     <label class="field">Start date<input type="date" name="start" min="1900-01-01" max="9999-12-31" required></label>
     <label class="field">End date<input type="date" name="end" min="1900-01-01" max="9999-12-31" required></label>
     <fieldset class="full"><legend>Campaign colour</legend><div class="swatches" id="swatches"></div></fieldset>
@@ -296,6 +298,8 @@ const MONTHS = Array.from({length:12}, (_,i) => new Intl.DateTimeFormat("en",{mo
 const WEEK = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const MAX_FILES = 12;
+const BACKUP_MAGIC = "REZCAL1\n";
+const MAX_BACKUP_HEADER = 8 * 1024 * 1024;
 const $ = id => document.getElementById(id);
 const form = $("form");
 const editor = $("editor");
@@ -357,8 +361,11 @@ function scopeRange() {
 }
 function inRange(item, start, end) { return item.start <= end && item.end >= start; }
 function colour(node, item) { node.style.setProperty("--event", PALETTE[item.colour] || PALETTE.Berry); }
+function validCountry(country) { return country === "" || Object.hasOwn(COUNTRIES,country); }
+function countryMatches(item) { return !state.country || !item.country || item.country === state.country; }
+function campaignCountry(item) { return COUNTRIES[item.country] || "All countries"; }
 function filteredCampaigns() {
-  return state.campaigns.filter(item => !state.country || item.country === state.country)
+  return state.campaigns.filter(countryMatches)
     .sort((a,b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title));
 }
 function fillCountries(select, emptyLabel) {
@@ -383,7 +390,7 @@ function periodTarget(amount) {
 }
 function deadlineDays() {
   const days = new Map();
-  const matching = state.tasks.filter(task => !state.country || !task.country || task.country === state.country);
+  const matching = state.tasks.filter(countryMatches);
   for (const task of matching.sort((a,b) => a.title.localeCompare(b.title))) {
     if (!days.has(task.due)) days.set(task.due,[]);
     days.get(task.due).push(task);
@@ -446,10 +453,10 @@ function renderDeadlines(days, restoreDayFocus = false) {
 }
 function campaignButton(item) {
   const chip = button("", "campaign", () => openEditor(item));
-  chip.title = [item.title,COUNTRIES[item.country],dateRange(item)].join(" · ");
+  chip.title = [item.title,campaignCountry(item),dateRange(item)].join(" · ");
   chip.setAttribute("aria-label",chip.title);
   chip.append(el("span","campaign-title",item.title));
-  if (!state.country) chip.append(el("span","country-code",item.country));
+  if (!state.country || !item.country) chip.append(el("span","country-code",item.country || "ALL"));
   colour(chip,item);
   return chip;
 }
@@ -543,7 +550,7 @@ function showGantt(year, campaigns) {
   for (const item of campaigns) {
     const row = el("div","gantt-row");
     const label = button("","row-label",() => openEditor(item));
-    label.append(el("strong","",item.title),el("small","",COUNTRIES[item.country]));
+    label.append(el("strong","",item.title),el("small","",campaignCountry(item)));
     const track = el("div","gantt-track");
     MONTHS.forEach(() => track.append(el("span")));
     const left = monthPosition(item.start < start ? start : item.start);
@@ -592,14 +599,14 @@ function notice(message, error = false) {
   node.classList.toggle("error",error);
 }
 function pathParts(item) {
-  return ["Calendar",...item.start.split("-"),COUNTRIES[item.country]];
+  return ["Calendar",...item.start.split("-"),item.country ? COUNTRIES[item.country] : "All Countries"];
 }
 function updatePath() {
   const start = form.elements.start.value;
   const country = form.elements.country.value;
-  const locationHint = IS_CLOUD && validDate(start) && Object.hasOwn(COUNTRIES,country)
+  const locationHint = IS_CLOUD && validDate(start) && validCountry(country)
     ? pathParts({start,country}).join(" / ")+" · "
-    : IS_CLOUD ? "Choose a start date and country to see the upload folder. " : "Files are stored in this browser. ";
+    : IS_CLOUD ? "Choose a start date to see the upload folder. " : "Files are stored in this browser. ";
   $("flyer-path").textContent = locationHint+"Up to "+MAX_FILES+" files, 25 MB each.";
 }
 function safeLink(value) {
@@ -612,15 +619,18 @@ async function downloadLocal(attachment) {
   try {
     const blob = await readLocal("files","get",attachment.id);
     if (!blob) throw new Error("This flyer is missing from this browser.");
-    const url = URL.createObjectURL(blob);
-    const link = el("a");
-    link.href = url;
-    link.download = attachment.name;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url),30000);
+    downloadBlob(blob,attachment.name);
   } catch (error) { formFeedback(error.message); }
+}
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = el("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),30000);
 }
 function renderFiles() {
   const list = $("attachments");
@@ -662,7 +672,7 @@ function openEditor(item, key = state.focus) {
   draft = {original:item,id:item?.id || crypto.randomUUID(),attachments:[...(item?.attachments || [])],pending:[]};
   form.reset();
   form.elements.title.value = item?.title || "";
-  form.elements.country.value = item?.country || state.country || "";
+  form.elements.country.value = item?.country ?? state.country;
   form.elements.start.value = item?.start || key;
   form.elements.end.value = item?.end || key;
   form.elements.colour.value = item?.colour || "Berry";
@@ -680,6 +690,7 @@ function setBusy(busy) {
   const cannotEdit = busy || !state.ready || state.reauth;
   $("add").disabled = cannotEdit;
   $("add-deadline").disabled = cannotEdit;
+  $("transfer").disabled = cannotEdit;
   $("sync").disabled = busy || state.reauth;
   $("sign-out").disabled = busy;
 }
@@ -695,6 +706,14 @@ function cleanRecord(item) {
   return {id:item.id,title:item.title,country:item.country,start:item.start,end:item.end,
     colour:item.colour,notes:item.notes,attachments:item.attachments};
 }
+function validRecord(item) {
+  if (!item || typeof item.id !== "string" || typeof item.title !== "string" || !validCountry(item.country)) return false;
+  if (item.kind === "task") return validDate(item.due);
+  return Object.hasOwn(PALETTE,item.colour) &&
+    validDate(item.start) && validDate(item.end) && item.end >= item.start &&
+    typeof item.notes === "string" && Array.isArray(item.attachments) &&
+    item.attachments.every(file => file && typeof file.id === "string" && typeof file.name === "string");
+}
 function setRecords(records) {
   state.campaigns = records.filter(item => item.kind !== "task");
   state.tasks = records.filter(item => item.kind === "task");
@@ -706,8 +725,8 @@ async function saveCampaign(event) {
   const item = {id:draft.id,title:data.get("title").trim(),country:data.get("country"),
     start:data.get("start"),end:data.get("end"),colour:data.get("colour"),
     notes:data.get("notes").trim(),attachments:[...draft.attachments]};
-  if (!item.title || !Object.hasOwn(COUNTRIES,item.country) || !validDate(item.start) || !validDate(item.end) || item.end < item.start) {
-    formFeedback("Enter a campaign name, choose a country and set an end date on or after the start date.");
+  if (!item.title || !validCountry(item.country) || !validDate(item.start) || !validDate(item.end) || item.end < item.start) {
+    formFeedback("Enter a campaign name and set an end date on or after the start date.");
     return;
   }
   editorBusy(true,"Saving…");
@@ -716,7 +735,7 @@ async function saveCampaign(event) {
     const saved = IS_CLOUD ? await saveCloud(item,draft.original,draft.pending)
       : await saveLocal(item,draft.original,draft.pending);
     state.campaigns = [...state.campaigns.filter(campaign => campaign.id !== saved.id),saved];
-    if (state.country && state.country !== saved.country) {
+    if (state.country && saved.country && state.country !== saved.country) {
       state.country = saved.country;
       $("country-filter").value = saved.country;
     }
@@ -789,7 +808,7 @@ async function saveDeadline(event) {
   const data = new FormData(deadlineForm);
   const task = {id:deadlineDraft.id,kind:"task",title:data.get("title").trim(),
     due:data.get("due"),country:data.get("country")};
-  if (!task.title || !validDate(task.due) || (task.country && !Object.hasOwn(COUNTRIES,task.country))) {
+  if (!task.title || !validDate(task.due) || !validCountry(task.country)) {
     deadlineFeedback("Enter a task name, a valid deadline and a country or All markets.");
     return;
   }
@@ -891,6 +910,120 @@ function saveLocal(item, original, pending = []) {
 }
 function deleteLocal(item) { return changeLocal(null,item,[]); }
 
+async function makeBackup(records, readFlyer) {
+  const entries = [];
+  const blobs = [];
+  const clean = records.map(record => {
+    const item = cleanRecord(record);
+    if (item.attachments) item.attachments = item.attachments.map(({id,name}) => ({id,name}));
+    return item;
+  });
+  for (const record of clean) {
+    for (const file of record.attachments || []) {
+      const blob = await readFlyer(file.id);
+      if (!blob) throw new Error("The local flyer "+file.name+" is missing. Remove the broken attachment and try again.");
+      entries.push({id:file.id,size:blob.size,type:blob.type});
+      blobs.push(blob);
+    }
+  }
+  const encoder = new TextEncoder();
+  const header = encoder.encode(JSON.stringify({records:clean,files:entries}));
+  if (header.length > MAX_BACKUP_HEADER) throw new Error("This calendar is too large to export as one backup.");
+  const prefix = new Uint8Array(BACKUP_MAGIC.length+4);
+  prefix.set(encoder.encode(BACKUP_MAGIC));
+  new DataView(prefix.buffer).setUint32(BACKUP_MAGIC.length,header.length);
+  return new Blob([prefix,header,...blobs],{type:"application/octet-stream"});
+}
+async function readBackup(file) {
+  const invalid = () => new Error("Choose a complete .rezcalendar file exported from this calendar.");
+  const idPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  const decoder = new TextDecoder();
+  const prefixSize = BACKUP_MAGIC.length+4;
+  const prefix = await file.slice(0,prefixSize).arrayBuffer();
+  if (prefix.byteLength !== prefixSize || decoder.decode(prefix.slice(0,BACKUP_MAGIC.length)) !== BACKUP_MAGIC) {
+    throw invalid();
+  }
+  const headerSize = new DataView(prefix).getUint32(BACKUP_MAGIC.length);
+  let offset = prefixSize+headerSize;
+  if (headerSize > MAX_BACKUP_HEADER || offset > file.size) throw invalid();
+  let header;
+  try { header = JSON.parse(decoder.decode(await file.slice(prefixSize,offset).arrayBuffer())); }
+  catch { throw invalid(); }
+  if (!Array.isArray(header?.records) || !Array.isArray(header.files)) throw invalid();
+  const files = new Map();
+  for (const entry of header.files) {
+    if (!entry || typeof entry.id !== "string" || !idPattern.test(entry.id) || files.has(entry.id) ||
+        !Number.isInteger(entry.size) || entry.size <= 0 || entry.size > MAX_FILE_SIZE ||
+        typeof entry.type !== "string" || offset+entry.size > file.size) throw invalid();
+    files.set(entry.id,file.slice(offset,offset+entry.size,entry.type));
+    offset += entry.size;
+  }
+  if (offset !== file.size) throw invalid();
+  const ids = new Set();
+  const items = [];
+  for (const entry of header.records) {
+    if (!validRecord(entry) || !idPattern.test(entry.id) || ids.has(entry.id) ||
+        !entry.title.trim() || entry.title.length > 120 ||
+        (entry.kind !== "task" && (entry.notes.length > 1500 || entry.attachments.length > MAX_FILES))) throw invalid();
+    ids.add(entry.id);
+    const record = cleanRecord(entry);
+    const pending = [];
+    for (const attachment of record.attachments || []) {
+      const blob = files.get(attachment.id);
+      if (!blob || !attachment.name) throw invalid();
+      files.delete(attachment.id);
+      pending.push({id:attachment.id,blob:new File([blob],attachment.name,{type:blob.type})});
+    }
+    if (record.attachments) record.attachments = [];
+    items.push({record,pending});
+  }
+  if (files.size) throw invalid();
+  return items;
+}
+async function exportCalendar() {
+  if (!state.ready || state.busy) return;
+  setBusy(true);
+  try {
+    const records = await readLocal("campaigns","getAll");
+    if (!records.length) {
+      notice("This browser has no campaigns or task deadlines to export.");
+      return;
+    }
+    const backup = await makeBackup(records,id => readLocal("files","get",id));
+    downloadBlob(backup,"rezlive-calendar-"+todayKey()+".rezcalendar");
+    notice("Calendar backup downloaded. Import it after signing in to the shared Microsoft 365 calendar.");
+  } catch (error) { reportError(error); }
+  finally { setBusy(false); }
+}
+async function importCalendar(file) {
+  if (!file || !IS_CLOUD || !state.ready || state.busy || state.reauth) return;
+  setBusy(true);
+  let current;
+  let imported = 0;
+  let skipped = 0;
+  try {
+    const items = await readBackup(file);
+    current = new Map((await listCloud()).map(record => [record.id,record]));
+    for (const {record,pending} of items) {
+      if (current.has(record.id)) {
+        skipped++;
+        continue;
+      }
+      notice("Importing "+(imported+skipped+1)+" of "+items.length+" calendar entries…");
+      const saved = await saveCloud(record,null,pending);
+      current.set(saved.id,saved);
+      imported++;
+    }
+    notice(imported+" imported · "+skipped+" already in the shared calendar.");
+  } catch (error) {
+    reportError(error,message => notice((imported ? imported+" entries imported. " : "")+message,true));
+  } finally {
+    if (current) setRecords([...current.values()]);
+    setBusy(false);
+    render();
+  }
+}
+
 function loadMicrosoftLibrary() {
   if (window.msal) return Promise.resolve();
   return new Promise((resolve,reject) => {
@@ -984,17 +1117,8 @@ function parseCloud(row) {
   let item;
   try { item = JSON.parse(row.fields?.CampaignData); }
   catch { throw new Error("Campaign list item "+row.id+" has invalid CampaignData."); }
-  const invalid = () => new Error("Calendar list item "+row.id+" has invalid fields.");
-  if (!item || typeof item.id !== "string" || item.id !== row.fields.CampaignKey || typeof item.title !== "string") {
-    throw invalid();
-  }
-  if (item.kind === "task") {
-    if (!validDate(item.due) || (item.country !== "" && !Object.hasOwn(COUNTRIES,item.country))) throw invalid();
-  } else if (!Object.hasOwn(COUNTRIES,item.country) || !Object.hasOwn(PALETTE,item.colour) ||
-      !validDate(item.start) || !validDate(item.end) || item.end < item.start ||
-      typeof item.notes !== "string" || !Array.isArray(item.attachments) ||
-      item.attachments.some(file => !file || typeof file.id !== "string" || typeof file.name !== "string")) {
-    throw invalid();
+  if (!validRecord(item) || item.id !== row.fields.CampaignKey) {
+    throw new Error("Calendar list item "+row.id+" has invalid fields.");
   }
   return {...cleanRecord(item),recordId:row.id,etag:row.eTag || row["@odata.etag"] || row.fields?.["@odata.etag"]};
 }
@@ -1158,8 +1282,21 @@ async function startMicrosoft() {
   } catch (error) { reportError(error); }
 }
 function bindControls() {
+  const transfer = $("transfer");
+  transfer.textContent = IS_CLOUD ? "Import local calendar" : "Export calendar";
+  transfer.hidden = false;
+  transfer.addEventListener("click",() => {
+    if (IS_CLOUD) $("calendar-backup").click();
+    else exportCalendar();
+  });
+  $("calendar-backup").addEventListener("change",event => {
+    const input = event.target;
+    const file = input.files[0];
+    input.value = "";
+    importCalendar(file);
+  });
   fillCountries($("country-filter"),"All countries");
-  fillCountries(form.elements.country,"Choose a country");
+  fillCountries(form.elements.country,"All countries");
   fillCountries(deadlineForm.elements.country,"All markets");
   for (const [name,hex] of Object.entries(PALETTE)) {
     const label = el("label","swatch");
@@ -1229,7 +1366,7 @@ async function start() {
   render();
   if (IS_CLOUD) await startMicrosoft();
   else {
-    $("storage-note").textContent = "Local mode · Campaigns, task deadlines and flyers are saved in this browser on this device.";
+    $("storage-note").textContent = "This browser only. For team access, connect the calendar to your Microsoft 365 SharePoint site.";
     try {
       setRecords(await readLocal("campaigns","getAll"));
       state.ready = true;
