@@ -197,6 +197,7 @@ legend{font-size:.91rem;font-weight:680;padding:0;margin-bottom:6px}
     <button id="transfer" type="button" class="btn small" hidden></button>
     <input id="calendar-backup" type="file" accept=".rezcalendar" aria-label="Calendar backup file" hidden>
     <button id="sync" type="button" class="btn small" hidden>Refresh</button>
+    <button id="choose-folder" type="button" class="btn small" hidden>Choose OneDrive folder</button>
     <button id="sign-in" type="button" class="btn small" hidden>Connect Microsoft 365</button>
     <button id="sign-out" type="button" class="btn small" hidden>Sign out</button>
   </div>
@@ -271,21 +272,38 @@ legend{font-size:.91rem;font-weight:680;padding:0;margin-bottom:6px}
   </div>
 </form>
 </dialog>
+<dialog id="folder-editor" aria-labelledby="folder-title">
+<form id="folder-form" class="editor">
+  <div class="dialog-head">
+    <h2 id="folder-title">Shared OneDrive folder</h2>
+    <button id="folder-cancel" type="button" class="btn small">Cancel</button>
+  </div>
+  <label class="field">Folder link
+    <input name="shareUrl" type="url" required autocomplete="off" spellcheck="false" aria-describedby="folder-help">
+    <span id="folder-help" class="file-copy">Use the same Microsoft 365 folder link on each device. Every teammate needs edit access.</span>
+  </label>
+  <p id="folder-feedback" class="form-feedback" role="status"></p>
+  <div class="form-actions"><button id="folder-submit" type="submit" class="btn primary">Use folder</button></div>
+</form>
+</dialog>
 <script>
 "use strict";
 
-// Leave the IDs and site URL empty for local mode. See SETUP.md for team sign-in.
+// Set clientId to enable work sign-in. Leave siteUrl empty to use a shared OneDrive folder.
 const MICROSOFT = {
-  tenantId: "",
+  tenantId: "ebbeb03a-2e56-4c03-b507-fa1c8b584e82",
   clientId: "",
   siteUrl: "",
+  folderDriveId: "",
+  folderItemId: "",
   listName: "Marketing Campaigns",
   libraryName: "Marketing Files",
   redirectUri: ""
 };
 const GRAPH = "https://graph.microsoft.com/v1.0";
-const SCOPES = ["Sites.ReadWrite.All"];
-const IS_CLOUD = Boolean(MICROSOFT.tenantId || MICROSOFT.clientId || MICROSOFT.siteUrl);
+const FOLDER_MODE = !MICROSOFT.siteUrl;
+const SCOPES = [FOLDER_MODE ? "Files.ReadWrite.All" : "Sites.ReadWrite.All"];
+const IS_CLOUD = Boolean(MICROSOFT.clientId || MICROSOFT.siteUrl);
 const PALETTE = {
   Berry:"#a82242", Blue:"#2658a8", Green:"#087353",
   Purple:"#7342a5", Amber:"#946019", Teal:"#147183"
@@ -300,16 +318,21 @@ const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const MAX_FILES = 12;
 const BACKUP_MAGIC = "REZCAL1\n";
 const MAX_BACKUP_HEADER = 8 * 1024 * 1024;
+const CALENDAR_RECORDS_FOLDER = "Calendar records";
+const RECORD_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const REVISION_NAME = /^([0-9a-f-]{36})\.(\d{8})\.json$/i;
 const $ = id => document.getElementById(id);
 const form = $("form");
 const editor = $("editor");
 const deadlineForm = $("deadline-form");
 const deadlineEditor = $("deadline-editor");
+const folderForm = $("folder-form");
+const folderEditor = $("folder-editor");
 const state = {
   focus:todayKey(), deadlineDay:todayKey(), view:"month", country:"",
   campaigns:[], tasks:[], ready:false, busy:false, reauth:false
 };
-let draft, deadlineDraft, dbConnection, auth, account, team;
+let draft, deadlineDraft, dbConnection, auth, account, team, selectedFolder, sharedStorage;
 
 function el(tag, className, label) {
   const node = document.createElement(tag);
@@ -692,6 +715,7 @@ function setBusy(busy) {
   $("add-deadline").disabled = cannotEdit;
   $("transfer").disabled = cannotEdit;
   $("sync").disabled = busy || state.reauth;
+  $("choose-folder").disabled = busy || state.reauth;
   $("sign-out").disabled = busy;
 }
 function editorBusy(busy, label = "Save campaign") {
@@ -749,7 +773,7 @@ async function deleteCampaign() {
   if (state.busy || state.reauth || !draft.original) return;
   const item = draft.original;
   const message = IS_CLOUD
-    ? "Delete “"+item.title+"” from the shared calendar? Its flyers will stay in SharePoint."
+    ? "Delete “"+item.title+"” from the shared calendar? Its flyers will stay in Microsoft 365."
     : "Delete “"+item.title+"” and its local flyers?";
   if (!window.confirm(message)) return;
   editorBusy(true,"Deleting…");
@@ -936,7 +960,6 @@ async function makeBackup(records, readFlyer) {
 }
 async function readBackup(file) {
   const invalid = () => new Error("Choose a complete .rezcalendar file exported from this calendar.");
-  const idPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   const decoder = new TextDecoder();
   const prefixSize = BACKUP_MAGIC.length+4;
   const prefix = await file.slice(0,prefixSize).arrayBuffer();
@@ -952,7 +975,7 @@ async function readBackup(file) {
   if (!Array.isArray(header?.records) || !Array.isArray(header.files)) throw invalid();
   const files = new Map();
   for (const entry of header.files) {
-    if (!entry || typeof entry.id !== "string" || !idPattern.test(entry.id) || files.has(entry.id) ||
+    if (!entry || typeof entry.id !== "string" || !RECORD_ID.test(entry.id) || files.has(entry.id) ||
         !Number.isInteger(entry.size) || entry.size <= 0 || entry.size > MAX_FILE_SIZE ||
         typeof entry.type !== "string" || offset+entry.size > file.size) throw invalid();
     files.set(entry.id,file.slice(offset,offset+entry.size,entry.type));
@@ -962,7 +985,7 @@ async function readBackup(file) {
   const ids = new Set();
   const items = [];
   for (const entry of header.records) {
-    if (!validRecord(entry) || !idPattern.test(entry.id) || ids.has(entry.id) ||
+    if (!validRecord(entry) || !RECORD_ID.test(entry.id) || ids.has(entry.id) ||
         !entry.title.trim() || entry.title.length > 120 ||
         (entry.kind !== "task" && (entry.notes.length > 1500 || entry.attachments.length > MAX_FILES))) throw invalid();
     ids.add(entry.id);
@@ -1003,7 +1026,7 @@ async function importCalendar(file) {
   let skipped = 0;
   try {
     const items = await readBackup(file);
-    current = new Map((await listCloud()).map(record => [record.id,record]));
+    current = new Map((await listCloud(true)).map(record => [record.id,record]));
     for (const {record,pending} of items) {
       if (current.has(record.id)) {
         skipped++;
@@ -1018,7 +1041,7 @@ async function importCalendar(file) {
   } catch (error) {
     reportError(error,message => notice((imported ? imported+" entries imported. " : "")+message,true));
   } finally {
-    if (current) setRecords([...current.values()]);
+    if (current) setRecords([...current.values()].filter(record => !record.deleted));
     setBusy(false);
     render();
   }
@@ -1028,35 +1051,37 @@ function loadMicrosoftLibrary() {
   if (window.msal) return Promise.resolve();
   return new Promise((resolve,reject) => {
     const script = el("script");
-    script.src = new URL("msal-browser.min.js",location.href).href;
+    script.src = "https://cdn.jsdelivr.net/npm/@azure/msal-browser@4.28.1/lib/msal-browser.min.js";
+    script.integrity = "sha384-w3npYfIJbv2eo/ja8hSS2TEOK2sRJvKyWSEsJuzl1KVECJjiRlhVXmCUP+3VdOZM";
+    script.crossOrigin = "anonymous";
     script.onload = resolve;
     script.onerror = () => {
       script.remove();
-      reject(new Error("Microsoft sign-in needs msal-browser.min.js next to index.html. See SETUP.md."));
+      reject(new Error("Microsoft sign-in could not load. Check the network connection and reload the page."));
     };
     document.head.append(script);
   });
 }
 function microsoftConfig() {
   const guid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-  if (!guid.test(MICROSOFT.tenantId) || !guid.test(MICROSOFT.clientId) || !MICROSOFT.siteUrl) {
-    throw new Error("Set the Microsoft tenant ID, client ID and SharePoint site URL in index.html.");
+  if (!guid.test(MICROSOFT.tenantId) || !guid.test(MICROSOFT.clientId)) {
+    throw new Error("Set the Microsoft tenant ID and client ID in index.html.");
   }
-  let site;
   let redirect;
+  let site;
   try {
-    site = new URL(MICROSOFT.siteUrl);
     redirect = new URL(MICROSOFT.redirectUri || "./",location.href);
+    if (!FOLDER_MODE) site = new URL(MICROSOFT.siteUrl);
   } catch {
-    throw new Error("Check the SharePoint site and sign-in URLs in index.html.");
-  }
-  if (site.protocol !== "https:" || !site.hostname.endsWith(".sharepoint.com") ||
-      /-my\.sharepoint\.com$/.test(site.hostname) || site.search || site.hash ||
-      site.port || site.username || site.password) {
-    throw new Error("Use the HTTPS address of a SharePoint team site, such as /sites/Marketing.");
+    throw new Error("Check the Microsoft sign-in and SharePoint site URLs in index.html.");
   }
   if (redirect.origin !== location.origin || redirect.protocol !== "https:" || redirect.search || redirect.hash) {
     throw new Error("Open the published HTTPS page using the registered Microsoft sign-in address.");
+  }
+  if (FOLDER_MODE) return {redirect:redirect.href};
+  if (!safeLink(site.href) || /-my\.sharepoint\.com$/.test(site.hostname) ||
+      site.search || site.hash || site.port || site.username || site.password) {
+    throw new Error("Use the HTTPS address of a SharePoint team site, such as /sites/Marketing.");
   }
   const path = site.pathname.replace(/\/+$/,"");
   return {sitePath:path ? "/sites/"+site.hostname+":"+path : "/sites/root",redirect:redirect.href};
@@ -1130,11 +1155,170 @@ async function findCloud(items, id) {
 async function getCloud(items, recordId) {
   return parseCloud(await graph(items+"/"+encodeURIComponent(recordId)+"?"+ITEM_FIELDS));
 }
-async function listCloud() {
+async function listCloud(includeDeleted = false) {
+  if (IS_CLOUD && FOLDER_MODE) return listFolderRecords(includeDeleted);
   const {items} = await teamStorage();
   const rows = await pages(items+"?"+ITEM_FIELDS+"&$top=200");
   return rows.filter(row => row.fields?.CampaignKey || row.fields?.CampaignData).map(parseCloud);
 }
+function folderPreferenceKey() {
+  return "rezlive-calendar-folder:"+MICROSOFT.clientId+":"+account.homeAccountId;
+}
+function configuredFolder() {
+  if (MICROSOFT.folderDriveId && MICROSOFT.folderItemId) {
+    return {driveId:MICROSOFT.folderDriveId,itemId:MICROSOFT.folderItemId};
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem(folderPreferenceKey()));
+    if (typeof saved?.driveId === "string" && typeof saved.itemId === "string") return saved;
+  } catch { /* The device can still choose a folder for this session. */ }
+  return null;
+}
+async function resolveSharedFolder(value) {
+  let url;
+  try { url = new URL(value); }
+  catch { throw new Error("Paste the HTTPS link to the shared OneDrive folder."); }
+  if (!safeLink(url.href) || url.username || url.password || url.port || url.href.length > 4096) {
+    throw new Error("Use a Microsoft 365 SharePoint or OneDrive folder link.");
+  }
+  const bytes = new TextEncoder().encode(url.href);
+  const encoded = btoa(String.fromCharCode(...bytes)).replace(/=+$/,"").replace(/\+/g,"-").replace(/\//g,"_");
+  const item = await graph("/shares/u!"+encoded+"/driveItem",{headers:{Prefer:"redeemSharingLinkIfNecessary"}});
+  const {id,folder,parentReference} = item.remoteItem || item;
+  if (!folder || !parentReference?.driveId || !id) throw new Error("This link must point to a shared folder.");
+  return {driveId:parentReference.driveId,itemId:id};
+}
+async function openFolderStorage(folder) {
+  if (!folder) throw new Error("Choose the shared OneDrive folder to open the team calendar.");
+  const drive = "/drives/"+encodeURIComponent(folder.driveId);
+  const root = await graph(drive+"/items/"+encodeURIComponent(folder.itemId)+"?$select=id,folder");
+  if (!root.folder) throw new Error("The selected OneDrive location is not a folder.");
+  const recordsId = await folderId(drive,root.id,CALENDAR_RECORDS_FOLDER);
+  return {drive,rootId:root.id,recordsPath:drive+"/items/"+encodeURIComponent(recordsId)};
+}
+async function folderStorage() {
+  if (!sharedStorage) sharedStorage = await openFolderStorage(selectedFolder);
+  return sharedStorage;
+}
+async function chooseSharedFolder(event) {
+  event.preventDefault();
+  if (!account || state.busy || state.reauth) return;
+  const url = folderForm.elements.shareUrl.value.trim();
+  setBusy(true);
+  const controls = Array.from(folderForm.elements);
+  controls.forEach(control => { control.disabled = true; });
+  $("folder-feedback").textContent = "Checking the folder…";
+  try {
+    const folder = await resolveSharedFolder(url);
+    const storage = await openFolderStorage(folder);
+    const records = await listFolderRecords(false,storage);
+    selectedFolder = folder;
+    sharedStorage = storage;
+    try { localStorage.setItem(folderPreferenceKey(),JSON.stringify(folder)); }
+    catch { /* The signed-in session can use the folder without local preferences. */ }
+    setRecords(records);
+    state.ready = true;
+    $("sync").hidden = false;
+    $("account-state").textContent = "Microsoft 365 connected";
+    notice("Shared OneDrive calendar connected.");
+    folderForm.reset();
+    folderEditor.close();
+  } catch (error) {
+    const display = message => { $("folder-feedback").textContent = message; };
+    if (error.status === 403 || error.status === 404) {
+      display("Microsoft could not open this folder. Ask its owner to give your work account edit access and check the link.");
+    } else reportError(error,display);
+  } finally {
+    controls.forEach(control => { control.disabled = false; });
+    setBusy(false);
+    render();
+  }
+}
+async function folderHeads(storage) {
+  const entries = await pages(storage.recordsPath+"/children?$select=id,name,file&$top=200");
+  const latest = new Map();
+  for (const entry of entries) {
+    const match = entry.file && REVISION_NAME.exec(entry.name);
+    if (!match || !RECORD_ID.test(match[1])) continue;
+    const [,id,number] = match;
+    const revision = Number(number);
+    if (!latest.has(id) || revision > latest.get(id).revision) {
+      latest.set(id,{id,revision,fileId:entry.id});
+    }
+  }
+  return latest;
+}
+async function readFolderRecord(storage, head) {
+  const details = await graph(storage.drive+"/items/"+encodeURIComponent(head.fileId)+"?$select=id,@microsoft.graph.downloadUrl");
+  const value = details["@microsoft.graph.downloadUrl"];
+  const url = value && new URL(value);
+  if (!url || url.protocol !== "https:" || !/\.(sharepoint\.com|1drv\.com)$/i.test(url.hostname)) {
+    throw new Error("OneDrive did not return a download address for a calendar record.");
+  }
+  const response = await fetch(url,{credentials:"omit",redirect:"error"});
+  if (!response.ok) throw new Error("OneDrive could not read a calendar record. Refresh and try again.");
+  const record = await response.json();
+  if (!record || record.id !== head.id) throw new Error("A OneDrive calendar record contains an invalid ID.");
+  if (record.deleted === true) return {id:record.id,deleted:true,revision:head.revision};
+  if (!validRecord(record)) throw new Error("A OneDrive calendar record could not be read.");
+  return {...cleanRecord(record),revision:head.revision};
+}
+async function listFolderRecords(includeDeleted = false, storage) {
+  storage ||= await folderStorage();
+  const heads = [...(await folderHeads(storage)).values()];
+  const records = [];
+  for (let i=0;i<heads.length;i+=6) {
+    records.push(...await Promise.all(heads.slice(i,i+6).map(head => readFolderRecord(storage,head))));
+  }
+  return includeDeleted ? records : records.filter(record => !record.deleted);
+}
+async function currentFolderRecord(storage, id) {
+  const head = (await folderHeads(storage)).get(id);
+  return head ? readFolderRecord(storage,head) : null;
+}
+async function writeFolderRecord(storage, item, revision) {
+  if (!RECORD_ID.test(item.id) || revision > 99999999) throw new Error("The calendar record has an invalid ID or version.");
+  // Two browsers editing the same version both try the same next filename.
+  const filename = item.id+"."+String(revision).padStart(8,"0")+".json";
+  const body = new Blob([JSON.stringify(item)],{type:"text/plain"});
+  return graph(storage.recordsPath+":/"+encodeURIComponent(filename)+":/content?@microsoft.graph.conflictBehavior=fail",
+    {method:"PUT",body});
+}
+function sameFolderSave(current, item, pending) {
+  if (!current || current.deleted) return false;
+  const files = pending.map(file => current.attachments?.find(saved => saved.id === file.id));
+  return files.every(Boolean) && sameRecord(current,{...item,attachments:[...(item.attachments || []),...files]});
+}
+async function saveFolderRecord(item, original, pending) {
+  const storage = await folderStorage();
+  const current = await currentFolderRecord(storage,item.id);
+  if (sameFolderSave(current,item,pending)) return current;
+  if (current?.deleted || (current?.revision || 0) !== (original?.revision || 0)) throw changedRecord();
+  const files = await uploadCloud(storage.drive,item,pending,storage.rootId);
+  const payload = cleanRecord(item);
+  if (files.length) payload.attachments = [...payload.attachments,...files];
+  const revision = (current?.revision || 0)+1;
+  try { await writeFolderRecord(storage,payload,revision); }
+  catch (error) {
+    if (error.status !== 409 && error.status !== 412) throw error;
+    const latest = await currentFolderRecord(storage,item.id);
+    if (latest && !latest.deleted && sameRecord(latest,payload)) return latest;
+    throw changedRecord();
+  }
+  return {...payload,revision};
+}
+async function deleteFolderRecord(item) {
+  const storage = await folderStorage();
+  const current = await currentFolderRecord(storage,item.id);
+  if (current?.deleted) return;
+  if (!current || current.revision !== item.revision) throw changedRecord();
+  try { await writeFolderRecord(storage,{id:item.id,deleted:true},current.revision+1); }
+  catch (error) {
+    if (error.status !== 409 && error.status !== 412) throw error;
+    if (!(await currentFolderRecord(storage,item.id))?.deleted) throw changedRecord();
+  }
+}
+
 function cloudName(value) {
   return value.replace(/["*:<>?/\\|#%\u0000-\u001f]/g,"-").trim().replace(/^\.+|\.+$/g,"") || "flyer";
 }
@@ -1165,11 +1349,10 @@ async function folderId(drive, parent, name) {
     throw error;
   }
 }
-async function uploadCloud(drive, item, files) {
+async function uploadCloud(drive, item, files, rootId) {
   if (!files.length) return [];
   const parts = pathParts(item).map(cloudName);
-  const root = await graph(drive+"/root?$select=id");
-  let parent = root.id;
+  let parent = rootId || (await graph(drive+"/root?$select=id")).id;
   for (const name of parts) parent = await folderId(drive,parent,name);
   const attachments = [];
   for (const file of files) {
@@ -1190,6 +1373,7 @@ function sameRecord(a, b) {
   return JSON.stringify(cleanRecord(a)) === JSON.stringify(cleanRecord(b));
 }
 async function saveCloud(item, original, pending = []) {
+  if (IS_CLOUD && FOLDER_MODE) return saveFolderRecord(item,original,pending);
   const {items,drive} = await teamStorage();
   let current;
   if (original) {
@@ -1221,6 +1405,7 @@ async function saveCloud(item, original, pending = []) {
   return getCloud(items,rowId);
 }
 async function deleteCloud(item) {
+  if (IS_CLOUD && FOLDER_MODE) return deleteFolderRecord(item);
   if (!item.etag) throw new Error("SharePoint did not supply a revision for this item. Refresh and try again.");
   const {items} = await teamStorage();
   try {
@@ -1234,7 +1419,7 @@ function reportError(error, display = message => notice(message,true)) {
     $("sign-in").hidden = false;
     display("Your Microsoft session needs to be renewed. Close any open editor and select Reconnect Microsoft 365.");
   } else if (error.status === 403) {
-    display("Microsoft denied access. Check the app’s Microsoft Graph permission and your SharePoint access.");
+    display("Microsoft denied access. Check the app’s Graph permission and your edit access to the shared location.");
   } else if (error.status === 412) display(changedRecord().message);
   else if (error.status === 429) display("Microsoft is limiting requests. Wait a moment, then retry.");
   else display(error.message || "Something went wrong. Please try again.");
@@ -1253,7 +1438,9 @@ async function refreshCloud() {
 }
 async function startMicrosoft() {
   $("account-state").textContent = "Microsoft 365";
-  $("storage-note").textContent = "Campaigns, task deadlines and flyers are shared through your team’s SharePoint site.";
+  $("storage-note").textContent = FOLDER_MODE
+    ? "Campaigns, task deadlines and flyers are shared through your Microsoft 365 OneDrive folder."
+    : "Campaigns, task deadlines and flyers are shared through your team’s SharePoint site.";
   $("sign-in").hidden = false;
   $("sign-in").disabled = true;
   try {
@@ -1277,6 +1464,15 @@ async function startMicrosoft() {
     $("account-state").classList.add("connected");
     $("sign-in").hidden = true;
     $("sign-out").hidden = false;
+    if (FOLDER_MODE) {
+      selectedFolder = configuredFolder();
+      $("choose-folder").hidden = Boolean(MICROSOFT.folderDriveId && MICROSOFT.folderItemId);
+      if (!selectedFolder) {
+        $("account-state").textContent = "Microsoft 365 signed in";
+        notice("Choose the shared OneDrive folder to open the team calendar.");
+        return;
+      }
+    }
     $("sync").hidden = false;
     await refreshCloud();
   } catch (error) { reportError(error); }
@@ -1348,6 +1544,14 @@ function bindControls() {
   editor.addEventListener("cancel",event => { if (state.busy) event.preventDefault(); });
   form.addEventListener("submit",saveCampaign);
   $("sync").addEventListener("click",refreshCloud);
+  $("choose-folder").addEventListener("click",() => {
+    folderForm.reset();
+    $("folder-feedback").textContent = "";
+    folderEditor.showModal();
+  });
+  $("folder-cancel").addEventListener("click",() => folderEditor.close());
+  folderEditor.addEventListener("cancel",event => { if (state.busy) event.preventDefault(); });
+  folderForm.addEventListener("submit",chooseSharedFolder);
   $("sign-in").addEventListener("click",async () => {
     try {
       if (state.reauth && account) await auth.acquireTokenRedirect({scopes:SCOPES,account});
